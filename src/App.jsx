@@ -50,8 +50,11 @@ export default function App() {
     maxPrice: null,
   });
 
-  // Active view tab for mobile responsiveness ('list' | 'search' | 'suggestions')
+  // Active view tab on mobile ('list' | 'suggestions' | 'search')
   const [activeMobileTab, setActiveMobileTab] = useState('list');
+
+  // Active secondary panel tab on desktop ('suggestions' | 'search')
+  const [activeDesktopTab, setActiveDesktopTab] = useState('search');
 
   // isPending transition helper
   const [, startTransition] = useTransition();
@@ -116,7 +119,7 @@ export default function App() {
         const matchedProduct = parsed.matchedProduct;
 
         setShoppingList((prev) => {
-          // Check if item already exists in shopping list (by productId or lowercase name)
+          // Check if item already exists in shopping list
           const existingIdx = prev.findIndex(
             (i) =>
               (matchedProduct && i.productId === matchedProduct.id) ||
@@ -237,7 +240,7 @@ export default function App() {
             };
             return updated;
           } else {
-            // If item doesn't exist yet, add it with the specified quantity
+            // If item doesn't exist yet, add it with specified quantity
             const matchedProduct = parsed.matchedProduct;
             const newItem = {
               id: `item-${Date.now()}`,
@@ -292,14 +295,9 @@ export default function App() {
           type: 'success',
           message: `Searching for${brandLabel} "${parsed.query}"${priceLabel}`,
         });
-        setActiveMobileTab('search');
 
-        // Scroll smoothly to search section if on desktop
-        const searchElem = document.getElementById('catalog-search-input');
-        if (searchElem) {
-          searchElem.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          searchElem.focus();
-        }
+        setActiveMobileTab('search');
+        setActiveDesktopTab('search');
         break;
       }
 
@@ -546,8 +544,8 @@ export default function App() {
           isProcessing={voiceState === 'processing'}
         />
 
-        {/* Mobile Navigation Tabs (visible on mobile viewports) */}
-        <nav className="mobile-tabs-nav" aria-label="Sections">
+        {/* Mobile Navigation Tabs (visible only on mobile viewports <860px) */}
+        <nav className="mobile-tabs-nav" aria-label="Mobile Navigation">
           <button
             type="button"
             onClick={() => setActiveMobileTab('list')}
@@ -567,14 +565,14 @@ export default function App() {
             onClick={() => setActiveMobileTab('search')}
             className={`mobile-tab-btn ${activeMobileTab === 'search' ? 'tab-active' : ''}`}
           >
-            🔍 Search Catalog
+            🔍 Search
           </button>
         </nav>
 
         {/* Main Content Layout Grid */}
         <div className="content-layout-grid">
-          {/* Primary Left Column: Shopping List */}
-          <div className={`layout-primary-col ${activeMobileTab !== 'list' ? 'mobile-hidden' : ''}`}>
+          {/* Primary Left Column: Shopping List (Always visible on Desktop) */}
+          <div className={`layout-primary-col ${activeMobileTab !== 'list' ? 'mobile-view-hidden' : ''}`}>
             <ShoppingList
               items={shoppingList}
               onIncrement={handleIncrement}
@@ -585,16 +583,40 @@ export default function App() {
             />
           </div>
 
-          {/* Secondary Right Column: Smart Suggestions & Catalog Search */}
-          <div className="layout-secondary-col">
-            <div className={activeMobileTab !== 'suggestions' && activeMobileTab !== 'list' ? 'mobile-hidden' : ''}>
+          {/* Secondary Right Column: Smart Suggestions & Catalog Explorer */}
+          <div className={`layout-secondary-col ${activeMobileTab === 'list' ? 'mobile-view-hidden' : ''}`}>
+            {/* Desktop Tab Switcher */}
+            <div className="desktop-view-tabs" role="tablist">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeDesktopTab === 'search'}
+                onClick={() => setActiveDesktopTab('search')}
+                className={`desktop-tab-btn ${activeDesktopTab === 'search' ? 'desktop-tab-active' : ''}`}
+              >
+                🔍 Voice & Catalog Search
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeDesktopTab === 'suggestions'}
+                onClick={() => setActiveDesktopTab('suggestions')}
+                className={`desktop-tab-btn ${activeDesktopTab === 'suggestions' ? 'desktop-tab-active' : ''}`}
+              >
+                ✨ Smart Suggestions
+              </button>
+            </div>
+
+            {/* Smart Suggestions View */}
+            <div className={activeDesktopTab !== 'suggestions' && activeMobileTab !== 'suggestions' ? 'tab-panel-hidden' : ''}>
               <SmartSuggestions
                 recommendations={smartRecommendations}
                 onAddSuggestion={handleAddToCart}
               />
             </div>
 
-            <div className={activeMobileTab !== 'search' && activeMobileTab !== 'list' ? 'mobile-hidden' : ''}>
+            {/* Catalog Search View */}
+            <div className={activeDesktopTab !== 'search' && activeMobileTab !== 'search' ? 'tab-panel-hidden' : ''}>
               <SearchSection
                 searchQuery={searchCriteria.query}
                 brandFilter={searchCriteria.brand}
