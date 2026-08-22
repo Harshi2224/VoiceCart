@@ -50,12 +50,6 @@ export default function App() {
     maxPrice: null,
   });
 
-  // Active view tab on mobile ('list' | 'suggestions' | 'search')
-  const [activeMobileTab, setActiveMobileTab] = useState('list');
-
-  // Active secondary panel tab on desktop ('suggestions' | 'search')
-  const [activeDesktopTab, setActiveDesktopTab] = useState('search');
-
   // isPending transition helper
   const [, startTransition] = useTransition();
 
@@ -168,7 +162,6 @@ export default function App() {
           type: 'success',
           message: parsed.message || `Added ${itemQuantity} ${itemName} to your list`,
         });
-        setActiveMobileTab('list');
         break;
       }
 
@@ -269,7 +262,6 @@ export default function App() {
           type: 'success',
           message: `Changed ${modifiedItemName} quantity to ${newQty}`,
         });
-        setActiveMobileTab('list');
         break;
       }
 
@@ -295,9 +287,6 @@ export default function App() {
           type: 'success',
           message: `Searching for${brandLabel} "${parsed.query}"${priceLabel}`,
         });
-
-        setActiveMobileTab('search');
-        setActiveDesktopTab('search');
         break;
       }
 
@@ -513,7 +502,7 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      {/* Top Navigation & Status */}
+      {/* Top Header Navigation & Status */}
       <Header
         selectedLanguage={selectedLanguage}
         onLanguageChange={handleLanguageChange}
@@ -523,56 +512,27 @@ export default function App() {
       />
 
       <main className="main-content-container">
-        {/* Dynamic Status / Feedback Alert */}
+        {/* Dynamic Status / Feedback Alert Banner */}
         <StatusBanner
           status={statusMessage}
           onDismiss={() => setStatusMessage(null)}
         />
 
-        {/* Hero Voice Control Section */}
-        <VoiceControl
-          voiceState={voiceState}
-          transcript={transcript}
-          isListening={isListening}
-          onToggleListen={handleToggleListen}
-          isSupported={isSpeechSupported}
-        />
+        {/* ===================================================================
+            ROW 1: MICROPHONE / VOICE INPUT (LEFT) + MY SHOPPING LIST (RIGHT)
+            =================================================================== */}
+        <section className="dashboard-grid row-top" aria-label="Voice Input and Shopping List">
+          <div className="dashboard-col col-mic">
+            <VoiceControl
+              voiceState={voiceState}
+              transcript={transcript}
+              isListening={isListening}
+              onToggleListen={handleToggleListen}
+              isSupported={isSpeechSupported}
+            />
+          </div>
 
-        {/* Fallback Command Input & Quick Chips */}
-        <CommandInput
-          onExecuteCommand={handleExecuteCommand}
-          isProcessing={voiceState === 'processing'}
-        />
-
-        {/* Mobile Navigation Tabs (visible only on mobile viewports <860px) */}
-        <nav className="mobile-tabs-nav" aria-label="Mobile Navigation">
-          <button
-            type="button"
-            onClick={() => setActiveMobileTab('list')}
-            className={`mobile-tab-btn ${activeMobileTab === 'list' ? 'tab-active' : ''}`}
-          >
-            📋 Shopping List ({shoppingList.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveMobileTab('suggestions')}
-            className={`mobile-tab-btn ${activeMobileTab === 'suggestions' ? 'tab-active' : ''}`}
-          >
-            ✨ Suggestions
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveMobileTab('search')}
-            className={`mobile-tab-btn ${activeMobileTab === 'search' ? 'tab-active' : ''}`}
-          >
-            🔍 Search
-          </button>
-        </nav>
-
-        {/* Main Content Layout Grid */}
-        <div className="content-layout-grid">
-          {/* Primary Left Column: Shopping List (Always visible on Desktop) */}
-          <div className={`layout-primary-col ${activeMobileTab !== 'list' ? 'mobile-view-hidden' : ''}`}>
+          <div className="dashboard-col col-shopping-list">
             <ShoppingList
               items={shoppingList}
               onIncrement={handleIncrement}
@@ -582,54 +542,42 @@ export default function App() {
               onClearList={handleClearList}
             />
           </div>
+        </section>
 
-          {/* Secondary Right Column: Smart Suggestions & Catalog Explorer */}
-          <div className={`layout-secondary-col ${activeMobileTab === 'list' ? 'mobile-view-hidden' : ''}`}>
-            {/* Desktop Tab Switcher */}
-            <div className="desktop-view-tabs" role="tablist">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeDesktopTab === 'search'}
-                onClick={() => setActiveDesktopTab('search')}
-                className={`desktop-tab-btn ${activeDesktopTab === 'search' ? 'desktop-tab-active' : ''}`}
-              >
-                🔍 Voice & Catalog Search
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeDesktopTab === 'suggestions'}
-                onClick={() => setActiveDesktopTab('suggestions')}
-                className={`desktop-tab-btn ${activeDesktopTab === 'suggestions' ? 'desktop-tab-active' : ''}`}
-              >
-                ✨ Smart Suggestions
-              </button>
-            </div>
+        {/* ===================================================================
+            ROW 2: VOICE COMMAND BAR (FULL CONTENT WIDTH)
+            =================================================================== */}
+        <section className="dashboard-full-width row-command-bar" aria-label="Voice Command Input">
+          <CommandInput
+            onExecuteCommand={handleExecuteCommand}
+            isProcessing={voiceState === 'processing'}
+          />
+        </section>
 
-            {/* Smart Suggestions View */}
-            <div className={activeDesktopTab !== 'suggestions' && activeMobileTab !== 'suggestions' ? 'tab-panel-hidden' : ''}>
-              <SmartSuggestions
-                recommendations={smartRecommendations}
-                onAddSuggestion={handleAddToCart}
-              />
-            </div>
-
-            {/* Catalog Search View */}
-            <div className={activeDesktopTab !== 'search' && activeMobileTab !== 'search' ? 'tab-panel-hidden' : ''}>
-              <SearchSection
-                searchQuery={searchCriteria.query}
-                brandFilter={searchCriteria.brand}
-                minPrice={searchCriteria.minPrice}
-                maxPrice={searchCriteria.maxPrice}
-                onSearchChange={handleSearchChange}
-                onResetSearch={handleResetSearch}
-                onAddToCart={handleAddToCart}
-                currentShoppingList={shoppingList}
-              />
-            </div>
+        {/* ===================================================================
+            ROW 3: VOICE & CATALOG SEARCH (LEFT) + SMART SUGGESTIONS (RIGHT)
+            =================================================================== */}
+        <section className="dashboard-grid row-bottom" aria-label="Catalog Search and Smart Suggestions">
+          <div className="dashboard-col col-search">
+            <SearchSection
+              searchQuery={searchCriteria.query}
+              brandFilter={searchCriteria.brand}
+              minPrice={searchCriteria.minPrice}
+              maxPrice={searchCriteria.maxPrice}
+              onSearchChange={handleSearchChange}
+              onResetSearch={handleResetSearch}
+              onAddToCart={handleAddToCart}
+              currentShoppingList={shoppingList}
+            />
           </div>
-        </div>
+
+          <div className="dashboard-col col-suggestions">
+            <SmartSuggestions
+              recommendations={smartRecommendations}
+              onAddSuggestion={handleAddToCart}
+            />
+          </div>
+        </section>
       </main>
 
       {/* App Footer */}
