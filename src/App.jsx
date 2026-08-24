@@ -834,7 +834,7 @@ export default function App() {
                   className="home-summary-cta-btn"
                   aria-label="View Full Shopping List"
                 >
-                  View Full List ({shoppingList.length}) &rarr;
+                  View Full List {shoppingList.length > 0 ? `(${shoppingList.length}) ` : ''}&rarr;
                 </button>
               </div>
 
@@ -843,7 +843,7 @@ export default function App() {
                   <span className="home-empty-icon" aria-hidden="true">🧺</span>
                   <p className="home-empty-title">Your shopping list is empty</p>
                   <p className="home-empty-desc">
-                    Add items using voice shopping above or from Catalog Search.
+                    Use voice or search to add items.
                   </p>
                 </div>
               ) : (

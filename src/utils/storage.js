@@ -1,6 +1,5 @@
 /**
- * LocalStorage wrapper with safe JSON serialization, error boundaries,
- * and first-run demo seed population.
+ * LocalStorage wrapper with safe JSON serialization and error boundaries.
  */
 
 import { INITIAL_SHOPPING_HISTORY, INITIAL_PREFERENCES, INITIAL_RECENT_COMMANDS } from '../data/demoHistory.js';
@@ -11,57 +10,42 @@ const STORAGE_KEYS = {
   SHOPPING_HISTORY: 'voice_assistant_history_v1',
   PREFERENCES: 'voice_assistant_prefs_v1',
   RECENT_COMMANDS: 'voice_assistant_commands_v1',
-  INITIALIZED: 'voice_assistant_seed_done_v1',
 };
 
-// Initial starter shopping list item to demo the UI immediately on fresh run
-const INITIAL_STARTER_LIST = [
-  {
-    id: 'item-init-1',
-    productId: 'prod-8',
-    name: 'Whole Milk 1L',
-    category: 'Dairy',
-    quantity: 1,
-    unit: 'litre',
-    price: 66,
-    image: '🥛',
-    checked: false,
-    addedAt: Date.now(),
-  },
-  {
-    id: 'item-init-2',
-    productId: 'prod-1',
-    name: 'Organic Apples',
-    category: 'Produce',
-    quantity: 2,
-    unit: 'kg',
-    price: 180,
-    image: '🍎',
-    checked: false,
-    addedAt: Date.now(),
-  },
-];
-
+/**
+ * Retrieve current shopping list from localStorage.
+ * Always starts with an empty list ([]) on initial load/new session.
+ */
 export function getStoredShoppingList() {
   try {
-    if (typeof localStorage === 'undefined') return INITIAL_STARTER_LIST;
+    if (typeof localStorage === 'undefined') return [];
     const raw = localStorage.getItem(STORAGE_KEYS.SHOPPING_LIST);
     if (!raw) {
-      // First run seed
-      saveStoredShoppingList(INITIAL_STARTER_LIST);
-      return INITIAL_STARTER_LIST;
+      return [];
     }
-    return JSON.parse(raw);
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+
+    // Clean up any legacy starter/demo seeds if previously saved
+    const isOldDemoSeed =
+      parsed.length === 2 &&
+      parsed.some((i) => i.id === 'item-init-1' || i.id === 'item-init-2');
+    if (isOldDemoSeed) {
+      saveStoredShoppingList([]);
+      return [];
+    }
+
+    return parsed;
   } catch (err) {
-    console.warn('Could not read shopping list from localStorage, using fallback', err);
-    return INITIAL_STARTER_LIST;
+    console.warn('Could not read shopping list from localStorage', err);
+    return [];
   }
 }
 
 export function saveStoredShoppingList(items) {
   try {
     if (typeof localStorage === 'undefined') return;
-    localStorage.setItem(STORAGE_KEYS.SHOPPING_LIST, JSON.stringify(items));
+    localStorage.setItem(STORAGE_KEYS.SHOPPING_LIST, JSON.stringify(items || []));
   } catch (err) {
     console.warn('Could not save shopping list to localStorage', err);
   }
