@@ -22,7 +22,24 @@ export default function ShoppingItem({
       </div>
 
       <div className="item-icon-wrapper" aria-hidden="true">
-        <span>{item.image || '🛒'}</span>
+        {item.imageUrl ? (
+          <img
+            src={item.imageUrl}
+            alt=""
+            className="item-thumbnail-img-tiny"
+            onError={(e) => {
+              e.target.style.display = 'none';
+              const fallback = e.target.parentElement.querySelector('.item-emoji-tiny');
+              if (fallback) fallback.style.display = 'inline-block';
+            }}
+          />
+        ) : null}
+        <span
+          className="item-emoji-tiny"
+          style={{ display: item.imageUrl ? 'none' : 'inline-block' }}
+        >
+          {item.image || '🛒'}
+        </span>
       </div>
 
       <div className="item-details-col">

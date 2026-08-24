@@ -16,7 +16,7 @@ export default function Header({
           </div>
           <div>
             <h1 className="brand-title">VoiceCart</h1>
-            <p className="brand-subtitle">Smart Voice Shopping Assistant</p>
+            <p className="brand-subtitle">Smart Grocery Shopping</p>
           </div>
         </div>
 

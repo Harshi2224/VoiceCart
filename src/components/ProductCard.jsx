@@ -9,11 +9,29 @@ export default function ProductCard({
   const substitutes = !product.available ? getProductSubstitutes(product.id) : [];
 
   return (
-    <div className={`product-card ${!product.available ? 'product-card-unavailable' : ''}`}>
-      <div className="product-card-header">
-        <span className="product-emoji" aria-hidden="true">
+    <div className={`product-card prod-cat-${(product.category || 'general').toLowerCase().replace(/[^a-z0-9]/g, '')} ${!product.available ? 'product-card-unavailable' : ''}`}>
+      <div className="product-card-media-wrapper">
+        {product.imageUrl ? (
+          <img
+            src={product.imageUrl}
+            alt={product.name}
+            className="product-card-img"
+            loading="lazy"
+            onError={(e) => {
+              e.target.style.display = 'none';
+              const fallback = e.target.parentElement.querySelector('.product-emoji-fallback');
+              if (fallback) fallback.style.display = 'flex';
+            }}
+          />
+        ) : null}
+        <span
+          className="product-emoji-fallback"
+          aria-hidden="true"
+          style={{ display: product.imageUrl ? 'none' : 'flex' }}
+        >
           {product.image || '📦'}
         </span>
+
         <div className="product-badges-group">
           {product.onSale && (
             <span className="product-badge badge-sale">Sale</span>

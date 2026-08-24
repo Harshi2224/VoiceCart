@@ -53,7 +53,7 @@ export default function CommandInput({ onExecuteCommand, isProcessing }) {
 
       {/* Quick-action suggested chips */}
       <div className="quick-chips-wrapper">
-        <span className="quick-chips-label">Quick test:</span>
+        <span className="quick-chips-label">TRY SAYING</span>
         <div className="quick-chips-list">
           {SUGGESTED_QUICK_COMMANDS.map((cmd, idx) => (
             <button

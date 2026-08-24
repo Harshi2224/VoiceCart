@@ -1,4 +1,20 @@
+import { useEffect } from 'react';
+
 export default function StatusBanner({ status, onDismiss }) {
+  useEffect(() => {
+    if (!status || !status.message) return;
+
+    // Auto-dismiss notification after 3 seconds
+    const timer = setTimeout(() => {
+      if (onDismiss) {
+        onDismiss();
+      }
+    }, 3000);
+
+    // Clean up timer when status changes, notification is dismissed, or component unmounts
+    return () => clearTimeout(timer);
+  }, [status, onDismiss]);
+
   if (!status || !status.message) return null;
 
   const isError = status.type === 'error' || status.isError;

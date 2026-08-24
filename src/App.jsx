@@ -4,8 +4,9 @@ import VoiceControl from './components/VoiceControl.jsx';
 import StatusBanner from './components/StatusBanner.jsx';
 import CommandInput from './components/CommandInput.jsx';
 import ShoppingList from './components/ShoppingList.jsx';
-import SmartSuggestions from './components/SmartSuggestions.jsx';
 import SearchSection from './components/SearchSection.jsx';
+import SmartSuggestions from './components/SmartSuggestions.jsx';
+import CheckoutFlow from './components/CheckoutFlow.jsx';
 
 import {
   getStoredShoppingList,
@@ -33,6 +34,9 @@ export default function App() {
     preferences?.defaultLanguage || 'en-US'
   );
 
+  // Active view tab state ('voice' | 'list' | 'catalog' | 'suggestions')
+  const [activeTab, setActiveTab] = useState('voice');
+
   // Voice recognition states
   const [voiceState, setVoiceState] = useState('idle'); // 'idle' | 'listening' | 'processing' | 'success' | 'error'
   const [transcript, setTranscript] = useState('');
@@ -41,6 +45,9 @@ export default function App() {
 
   // Feedback banner state
   const [statusMessage, setStatusMessage] = useState(null);
+
+  // Checkout flow state
+  const [isCheckingOut, setIsCheckingOut] = useState(false);
 
   // Search and filter criteria
   const [searchCriteria, setSearchCriteria] = useState({
@@ -93,7 +100,7 @@ export default function App() {
 
   /**
    * Central command execution handler.
-   * Handles parsed ADD, REMOVE, MODIFY, SEARCH, CLEAR, and UNKNOWN intents.
+   * Handles parsed ADD, REMOVE, MODIFY, SEARCH, CLEAR, VIEW_LIST and UNKNOWN intents.
    */
   const handleExecuteCommand = (rawText) => {
     if (!rawText || !rawText.trim()) return;
@@ -113,7 +120,6 @@ export default function App() {
         const matchedProduct = parsed.matchedProduct;
 
         setShoppingList((prev) => {
-          // Check if item already exists in shopping list
           const existingIdx = prev.findIndex(
             (i) =>
               (matchedProduct && i.productId === matchedProduct.id) ||
@@ -145,7 +151,6 @@ export default function App() {
           }
         });
 
-        // Record into persistent purchase history
         recordPurchaseInHistory({
           productId: matchedProduct?.id || null,
           name: itemName,
@@ -167,43 +172,59 @@ export default function App() {
 
       case 'REMOVE': {
         const targetName = parsed.item.toLowerCase();
-        let itemRemoved = false;
-        let removedItemName = parsed.item;
+        const matchedItem = shoppingList.find(
+          (i) =>
+            i.name.toLowerCase().includes(targetName) ||
+            targetName.includes(i.name.toLowerCase()) ||
+            (parsed.productId && i.productId === parsed.productId)
+        );
 
-        setShoppingList((prev) => {
-          const index = prev.findIndex(
-            (i) =>
-              i.name.toLowerCase().includes(targetName) ||
-              targetName.includes(i.name.toLowerCase()) ||
-              (parsed.productId && i.productId === parsed.productId)
-          );
+        if (matchedItem) {
+          const removedItemName = matchedItem.name;
+          const currentQty = matchedItem.quantity;
+          let wasReduced = false;
+          let nextQty = 0;
 
-          if (index >= 0) {
-            itemRemoved = true;
-            removedItemName = prev[index].name;
-            return prev.filter((_, idx) => idx !== index);
+          if (parsed.quantity && parsed.quantity > 0) {
+            if (currentQty > parsed.quantity) {
+              nextQty = currentQty - parsed.quantity;
+              wasReduced = true;
+              setShoppingList((prev) =>
+                prev.map((i) =>
+                  i.id === matchedItem.id ? { ...i, quantity: nextQty } : i
+                )
+              );
+            } else {
+              setShoppingList((prev) => prev.filter((i) => i.id !== matchedItem.id));
+            }
+          } else {
+            setShoppingList((prev) => prev.filter((i) => i.id !== matchedItem.id));
           }
-          return prev;
-        });
 
-        saveRecentCommands([
-          { id: `cmd-${Date.now()}`, text: rawText, intent: 'REMOVE', success: itemRemoved, timestamp: Date.now() },
-          ...recent,
-        ]);
-
-        if (itemRemoved) {
           setVoiceState('success');
           setStatusMessage({
             type: 'success',
-            message: `Removed ${removedItemName} from your list`,
+            message: wasReduced
+              ? `Reduced ${removedItemName} quantity by ${parsed.quantity} (now ${nextQty})`
+              : `Removed ${removedItemName} from your list`,
           });
+
+          saveRecentCommands([
+            { id: `cmd-${Date.now()}`, text: rawText, intent: 'REMOVE', success: true, timestamp: Date.now() },
+            ...recent,
+          ]);
         } else {
           setVoiceState('error');
           setStatusMessage({
             type: 'error',
-            message: `"${parsed.item}" was not found in your shopping list.`,
-            suggestion: "Check item spelling or say 'Add " + parsed.item + "' to add it.",
+            message: `"${parsed.item}" isn't currently in your shopping list.`,
+            suggestion: `Try saying "Add ${parsed.item}" to add it.`,
           });
+
+          saveRecentCommands([
+            { id: `cmd-${Date.now()}`, text: rawText, intent: 'REMOVE', success: false, timestamp: Date.now() },
+            ...recent,
+          ]);
         }
         break;
       }
@@ -233,7 +254,6 @@ export default function App() {
             };
             return updated;
           } else {
-            // If item doesn't exist yet, add it with specified quantity
             const matchedProduct = parsed.matchedProduct;
             const newItem = {
               id: `item-${Date.now()}`,
@@ -287,6 +307,19 @@ export default function App() {
           type: 'success',
           message: `Searching for${brandLabel} "${parsed.query}"${priceLabel}`,
         });
+
+        // Automatically switch to Catalog Search view so search results are immediately visible
+        setActiveTab('catalog');
+        break;
+      }
+
+      case 'VIEW_LIST': {
+        setVoiceState('success');
+        setStatusMessage({
+          type: 'info',
+          message: 'Showing your shopping list',
+        });
+        setActiveTab('list');
         break;
       }
 
@@ -316,7 +349,6 @@ export default function App() {
       }
     }
 
-    // Auto-revert success/error state to idle after 3.5s
     setTimeout(() => {
       setVoiceState((current) => (current === 'listening' ? current : 'idle'));
     }, 3500);
@@ -429,6 +461,12 @@ export default function App() {
     );
   };
 
+  const handleToggleSelectAll = (shouldCheckAll) => {
+    setShoppingList((prev) =>
+      prev.map((item) => ({ ...item, checked: shouldCheckAll }))
+    );
+  };
+
   const handleClearList = () => {
     setShoppingList([]);
     setStatusMessage({
@@ -437,7 +475,6 @@ export default function App() {
     });
   };
 
-  // Add a product from catalog or suggestions directly
   const handleAddToCart = (product, quantity = 1) => {
     setShoppingList((prev) => {
       const existingIdx = prev.findIndex(
@@ -476,7 +513,6 @@ export default function App() {
     });
   };
 
-  // Search filter updater
   const handleSearchChange = (updates) => {
     setSearchCriteria((prev) => ({ ...prev, ...updates }));
   };
@@ -500,6 +536,8 @@ export default function App() {
     0
   );
 
+  const totalSuggestionsCount = (smartRecommendations.historySuggestions.length + smartRecommendations.seasonalSaleSuggestions.length);
+
   return (
     <div className="app-shell">
       {/* Top Header Navigation & Status */}
@@ -511,6 +549,61 @@ export default function App() {
         isSpeechSupported={isSpeechSupported}
       />
 
+      {/* Main Multi-View Navigation Tab Bar */}
+      <nav className="main-nav-tabs" aria-label="Main Navigation">
+        <div className="nav-tabs-container" role="tablist">
+          <button
+            type="button"
+            onClick={() => setActiveTab('voice')}
+            className={`nav-tab-btn ${activeTab === 'voice' ? 'active active-tab-voice' : ''}`}
+            aria-selected={activeTab === 'voice'}
+            role="tab"
+          >
+            <span className="nav-tab-icon" aria-hidden="true">🎙️</span>
+            <span className="nav-tab-text">Voice Shopping</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('list')}
+            className={`nav-tab-btn ${activeTab === 'list' ? 'active active-tab-list' : ''}`}
+            aria-selected={activeTab === 'list'}
+            role="tab"
+          >
+            <span className="nav-tab-icon" aria-hidden="true">🛒</span>
+            <span className="nav-tab-text">Shopping List</span>
+            {shoppingList.length > 0 && (
+              <span className="nav-tab-badge">{shoppingList.length}</span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('catalog')}
+            className={`nav-tab-btn ${activeTab === 'catalog' ? 'active active-tab-catalog' : ''}`}
+            aria-selected={activeTab === 'catalog'}
+            role="tab"
+          >
+            <span className="nav-tab-icon" aria-hidden="true">🔎</span>
+            <span className="nav-tab-text">Catalog Search</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('suggestions')}
+            className={`nav-tab-btn ${activeTab === 'suggestions' ? 'active active-tab-suggestions' : ''}`}
+            aria-selected={activeTab === 'suggestions'}
+            role="tab"
+          >
+            <span className="nav-tab-icon" aria-hidden="true">✨</span>
+            <span className="nav-tab-text">Smart Suggestions</span>
+            {totalSuggestionsCount > 0 && (
+              <span className="nav-tab-badge badge-glow">{totalSuggestionsCount}</span>
+            )}
+          </button>
+        </div>
+      </nav>
+
       <main className="main-content-container">
         {/* Dynamic Status / Feedback Alert Banner */}
         <StatusBanner
@@ -519,46 +612,150 @@ export default function App() {
         />
 
         {/* ===================================================================
-            ROW 1: MICROPHONE / VOICE INPUT (LEFT) + MY SHOPPING LIST (RIGHT)
+            VIEW 1: VOICE SHOPPING VIEW (CLEAN PRO SAAS WORKSPACE)
             =================================================================== */}
-        <section className="dashboard-grid row-top" aria-label="Voice Input and Shopping List">
-          <div className="dashboard-col col-mic">
-            <VoiceControl
-              voiceState={voiceState}
-              transcript={transcript}
-              isListening={isListening}
-              onToggleListen={handleToggleListen}
-              isSupported={isSpeechSupported}
-            />
-          </div>
+        {activeTab === 'voice' && (
+          <div className="tab-view-container view-voice">
+            {/* Unified 2-Column Hero Workspace */}
+            <div className="hero-workspace-card">
+              {/* 2-Column Composition (Left: Text & Info, Right: Microphone Controls) */}
+              <div className="hero-grid-two-col">
+                <div className="hero-col-left">
+                  <div className="editorial-hero-badge">VOICE SHOPPING</div>
+                  <h2 className="editorial-hero-title">
+                    SHOP <span className="hero-title-accent">SMART.</span><br />
+                    JUST SAY WHAT YOU NEED.
+                  </h2>
+                  <p className="editorial-hero-desc">
+                    Build your grocery list by speaking or typing. English, Tamil and Hindi supported.
+                  </p>
+                  <div className="hero-language-pills">
+                    <button
+                      type="button"
+                      onClick={() => handleLanguageChange('en-US')}
+                      className={`hero-lang-pill ${selectedLanguage === 'en-US' ? 'lang-active' : ''}`}
+                    >
+                      EN English
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleLanguageChange('ta-IN')}
+                      className={`hero-lang-pill ${selectedLanguage === 'ta-IN' ? 'lang-active' : ''}`}
+                    >
+                      தமிழ் Tamil
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleLanguageChange('hi-IN')}
+                      className={`hero-lang-pill ${selectedLanguage === 'hi-IN' ? 'lang-active' : ''}`}
+                    >
+                      हिंदी Hindi
+                    </button>
+                  </div>
+                </div>
 
-          <div className="dashboard-col col-shopping-list">
-            <ShoppingList
-              items={shoppingList}
-              onIncrement={handleIncrement}
-              onDecrement={handleDecrement}
-              onRemove={handleRemove}
-              onToggleCheck={handleToggleCheck}
-              onClearList={handleClearList}
-            />
+                <div className="hero-col-right">
+                  <VoiceControl
+                    voiceState={voiceState}
+                    transcript={transcript}
+                    isListening={isListening}
+                    onToggleListen={handleToggleListen}
+                    isSupported={isSpeechSupported}
+                  />
+                  <div className="hero-grocery-illustration" aria-hidden="true">
+                    <img
+                      src="/hero-grocery-basket.jpg"
+                      alt="3D Green Grocery Basket with Fresh Groceries"
+                      className="hero-grocery-img"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Integrated Command Input inside Hero Workspace */}
+              <div className="hero-command-row">
+                <CommandInput
+                  onExecuteCommand={handleExecuteCommand}
+                  isProcessing={voiceState === 'processing'}
+                />
+              </div>
+            </div>
+
+            {/* Compact Persistent Shopping Status Bar */}
+            <div className="list-status-bar">
+              <div className="status-bar-left">
+                <span className="status-bar-icon" aria-hidden="true">🛒</span>
+                <span className="status-bar-title">Shopping List Summary</span>
+              </div>
+
+              {shoppingList.length === 0 ? (
+                <p className="status-bar-empty">Your list is currently empty. Speak or type above to add items!</p>
+              ) : (
+                <div className="status-bar-items-row">
+                  <div className="status-chips-inline">
+                    {shoppingList.slice(0, 4).map((item) => (
+                      <span key={item.id} className="status-chip">
+                        <span className="chip-name">{item.name}</span>
+                        <span className="chip-qty">×{item.quantity}</span>
+                      </span>
+                    ))}
+                    {shoppingList.length > 4 && (
+                      <span className="status-chip chip-more">+{shoppingList.length - 4} more</span>
+                    )}
+                  </div>
+                  <div className="status-bar-total">
+                    Est. Total: <strong>${totalEstimatedPrice.toFixed(2)}</strong>
+                  </div>
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setActiveTab('list')}
+                className="status-bar-btn"
+              >
+                View Full List ({shoppingList.length}) &rarr;
+              </button>
+            </div>
           </div>
-        </section>
+        )}
 
         {/* ===================================================================
-            ROW 2: VOICE COMMAND BAR (FULL CONTENT WIDTH)
+            VIEW 2: SHOPPING LIST VIEW (DENSE SAAS LIST)
             =================================================================== */}
-        <section className="dashboard-full-width row-command-bar" aria-label="Voice Command Input">
-          <CommandInput
-            onExecuteCommand={handleExecuteCommand}
-            isProcessing={voiceState === 'processing'}
-          />
-        </section>
+        {activeTab === 'list' && (
+          <div className="tab-view-container view-list">
+            {!isCheckingOut ? (
+              <ShoppingList
+                items={shoppingList}
+                onIncrement={handleIncrement}
+                onDecrement={handleDecrement}
+                onRemove={handleRemove}
+                onToggleCheck={handleToggleCheck}
+                onToggleSelectAll={handleToggleSelectAll}
+                onClearList={handleClearList}
+                onProceedToCheckout={() => setIsCheckingOut(true)}
+              />
+            ) : (
+              <CheckoutFlow
+                items={shoppingList}
+                totalEstimatedPrice={totalEstimatedPrice}
+                onBackToCart={() => setIsCheckingOut(false)}
+                onClearCart={() => setShoppingList([])}
+                onContinueShopping={() => {
+                  setIsCheckingOut(false);
+                  setActiveTab('voice');
+                }}
+              />
+            )}
+          </div>
+        )}
 
         {/* ===================================================================
-            ROW 3: VOICE & CATALOG SEARCH (LEFT) + SMART SUGGESTIONS (RIGHT)
+            VIEW 3: CATALOG SEARCH VIEW (STRUCTURED SAAS GRID)
             =================================================================== */}
-        <section className="dashboard-grid row-bottom" aria-label="Catalog Search and Smart Suggestions">
-          <div className="dashboard-col col-search">
+        {activeTab === 'catalog' && (
+          <div className="tab-view-container view-catalog">
             <SearchSection
               searchQuery={searchCriteria.query}
               brandFilter={searchCriteria.brand}
@@ -570,22 +767,21 @@ export default function App() {
               currentShoppingList={shoppingList}
             />
           </div>
+        )}
 
-          <div className="dashboard-col col-suggestions">
+        {/* ===================================================================
+            VIEW 4: SMART SUGGESTIONS VIEW (RESTRAINED AI RECOMMENDATIONS)
+            =================================================================== */}
+        {activeTab === 'suggestions' && (
+          <div className="tab-view-container view-suggestions">
             <SmartSuggestions
               recommendations={smartRecommendations}
               onAddSuggestion={handleAddToCart}
+              currentShoppingList={shoppingList}
             />
           </div>
-        </section>
+        )}
       </main>
-
-      {/* App Footer */}
-      <footer className="app-footer">
-        <p>
-          Voice Command Shopping Assistant &bull; Production React + Web Speech API
-        </p>
-      </footer>
     </div>
   );
 }

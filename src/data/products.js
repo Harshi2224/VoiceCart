@@ -1,6 +1,7 @@
 /**
  * Static realistic product catalog for the Voice Command Shopping Assistant.
  * Contains detailed metadata for search, filtering, substitutes, and recommendation engines.
+ * Updated with high-resolution food photography URLs (imageUrl) for realistic retail display.
  */
 
 export const CATEGORIES = [
@@ -31,6 +32,7 @@ export const PRODUCTS = [
     substituteIds: ['prod-2'],
     keywords: ['apple', 'apples', 'organic apple', 'fruit', 'red apple', 'gala', 'fuji', 'सेब', 'ஆப்பிள்'],
     image: '🍎',
+    imageUrl: 'https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6?w=400&q=80',
     badge: 'Seasonal',
   },
   {
@@ -48,6 +50,7 @@ export const PRODUCTS = [
     substituteIds: ['prod-1'],
     keywords: ['apple', 'apples', 'honeycrisp', 'crisp apple', 'fruit', 'सेब', 'ஆப்பிள்'],
     image: '🍎',
+    imageUrl: 'https://images.unsplash.com/photo-1619546813926-a78fa6372cd2?w=400&q=80',
     badge: '15% Off',
   },
   {
@@ -65,6 +68,7 @@ export const PRODUCTS = [
     substituteIds: ['prod-4'],
     keywords: ['banana', 'bananas', 'yellow banana', 'fruit', 'केला', 'வாழைப்பழம்'],
     image: '🍌',
+    imageUrl: 'https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?w=400&q=80',
   },
   {
     id: 'prod-4',
@@ -81,6 +85,7 @@ export const PRODUCTS = [
     substituteIds: ['prod-1'],
     keywords: ['orange', 'oranges', 'citrus', 'sweet orange', 'fruit', 'संतरा', 'ஆரஞ்சு'],
     image: '🍊',
+    imageUrl: 'https://images.unsplash.com/photo-1611080626919-7cf5a9dbab5b?w=400&q=80',
     badge: 'Fresh Pick',
   },
   {
@@ -98,6 +103,7 @@ export const PRODUCTS = [
     substituteIds: ['prod-1'],
     keywords: ['strawberry', 'strawberries', 'berry', 'berries', 'स्ट्रॉबेरी', 'ஸ்ட்ராபெரி'],
     image: '🍓',
+    imageUrl: 'https://images.unsplash.com/photo-1464965911861-746a04b4bca6?w=400&q=80',
     badge: 'Seasonal Sale',
   },
   {
@@ -115,6 +121,7 @@ export const PRODUCTS = [
     substituteIds: [],
     keywords: ['tomato', 'tomatoes', 'fresh tomato', 'vegetable', 'टमाटर', 'தக்காளி'],
     image: '🍅',
+    imageUrl: 'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=400&q=80',
   },
   {
     id: 'prod-7',
@@ -131,6 +138,7 @@ export const PRODUCTS = [
     substituteIds: [],
     keywords: ['spinach', 'leafy greens', 'organic spinach', 'पालक', 'கீரை'],
     image: '🥬',
+    imageUrl: 'https://images.unsplash.com/photo-1576045057995-568f588f82fb?w=400&q=80',
   },
 
   // --- Dairy ---
@@ -149,6 +157,7 @@ export const PRODUCTS = [
     substituteIds: ['prod-9', 'prod-10'],
     keywords: ['milk', 'whole milk', 'fresh milk', 'full cream milk', 'dairy', '1 litre milk', 'दूध', 'பால்'],
     image: '🥛',
+    imageUrl: 'https://images.unsplash.com/photo-1563636619-e9143da7973b?w=400&q=80',
   },
   {
     id: 'prod-9',
@@ -165,6 +174,7 @@ export const PRODUCTS = [
     substituteIds: ['prod-8', 'prod-10'],
     keywords: ['milk', 'skimmed milk', 'low fat milk', 'light milk', 'dairy', '1 litre milk', 'दूध', 'பால்'],
     image: '🥛',
+    imageUrl: 'https://images.unsplash.com/photo-1550583724-b2692b85b150?w=400&q=80',
     badge: '10% Off',
   },
   {
@@ -182,6 +192,7 @@ export const PRODUCTS = [
     substituteIds: ['prod-8', 'prod-11'],
     keywords: ['oat milk', 'plant milk', 'vegan milk', 'dairy free', 'oatly', 'ओट मिल्क', 'ஓட்ஸ் பால்'],
     image: '🌱',
+    imageUrl: 'https://images.unsplash.com/photo-1550583724-b2692b85b150?w=400&q=80',
     badge: 'Vegan Pick',
   },
   {
@@ -199,6 +210,7 @@ export const PRODUCTS = [
     substituteIds: ['prod-10', 'prod-8'],
     keywords: ['almond milk', 'nut milk', 'plant milk', 'बादाम का दूध', 'பாதாம் பால்'],
     image: '🌰',
+    imageUrl: 'https://images.unsplash.com/photo-1600788886242-5c96aabe3757?w=400&q=80',
   },
   {
     id: 'prod-12',
@@ -215,6 +227,7 @@ export const PRODUCTS = [
     substituteIds: [],
     keywords: ['yogurt', 'greek yogurt', 'chobani', 'curd', 'दही', 'தயிர்'],
     image: '🥣',
+    imageUrl: 'https://images.unsplash.com/photo-1488477181946-6428a0291777?w=400&q=80',
     badge: 'Popular',
   },
   {
@@ -232,6 +245,7 @@ export const PRODUCTS = [
     substituteIds: [],
     keywords: ['cheese', 'cheddar', 'kraft', 'चीज', 'சீஸ்'],
     image: '🧀',
+    imageUrl: 'https://images.unsplash.com/photo-1452195100486-9cc805987862?w=400&q=80',
   },
   {
     id: 'prod-14',
@@ -248,6 +262,7 @@ export const PRODUCTS = [
     substituteIds: [],
     keywords: ['egg', 'eggs', 'dozen eggs', 'organic eggs', 'अंडे', 'முட்டை'],
     image: '🥚',
+    imageUrl: 'https://images.unsplash.com/photo-1582722872445-44dc5f7e3c8f?w=400&q=80',
   },
 
   // --- Beverages ---
@@ -266,6 +281,7 @@ export const PRODUCTS = [
     substituteIds: ['prod-16'],
     keywords: ['water', 'mineral water', 'bottled water', 'aquafina', 'पानी', 'தண்ணீர்', 'bottles of water'],
     image: '💧',
+    imageUrl: 'https://images.unsplash.com/photo-1548839140-29a749e1bc4e?w=400&q=80',
   },
   {
     id: 'prod-16',
@@ -282,6 +298,7 @@ export const PRODUCTS = [
     substituteIds: ['prod-15'],
     keywords: ['water', 'spring water', 'evian', '2l water', 'पानी', 'தண்ணீர்'],
     image: '💧',
+    imageUrl: 'https://images.unsplash.com/photo-1560023907-5f339617ea30?w=400&q=80',
     badge: 'Best Value',
   },
   {
@@ -299,6 +316,7 @@ export const PRODUCTS = [
     substituteIds: [],
     keywords: ['juice', 'orange juice', 'tropicana', 'citrus juice', 'जूस', 'சாறு'],
     image: '🧃',
+    imageUrl: 'https://images.unsplash.com/photo-1621506289937-a8e4df240d0b?w=400&q=80',
   },
   {
     id: 'prod-18',
@@ -315,6 +333,7 @@ export const PRODUCTS = [
     substituteIds: [],
     keywords: ['tea', 'green tea', 'twinings', 'herbal tea', 'चाय', 'தேநீர்'],
     image: '🍵',
+    imageUrl: 'https://images.unsplash.com/photo-1576092768241-dec231879fc3?w=400&q=80',
   },
   {
     id: 'prod-19',
@@ -325,12 +344,13 @@ export const PRODUCTS = [
     unit: 'bottle',
     price: 4.50,
     currency: '$',
-    available: false, // Intentional out of stock to demonstrate substitute logic
+    available: false,
     onSale: false,
     seasonal: false,
     substituteIds: ['prod-18'],
     keywords: ['coffee', 'cold brew', 'starbucks', 'iced coffee', 'कॉफ़ी', 'காபி'],
     image: '☕',
+    imageUrl: 'https://images.unsplash.com/photo-1517701604599-bb29b565090c?w=400&q=80',
     badge: 'Out of Stock',
   },
 
@@ -350,6 +370,7 @@ export const PRODUCTS = [
     substituteIds: ['prod-21'],
     keywords: ['bread', 'sourdough', 'artisan bread', 'loaf', 'ब्रेड', 'ரொட்டி'],
     image: '🍞',
+    imageUrl: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=400&q=80',
   },
   {
     id: 'prod-21',
@@ -366,6 +387,7 @@ export const PRODUCTS = [
     substituteIds: ['prod-20'],
     keywords: ['bread', 'wheat bread', 'brown bread', 'whole wheat', 'ब्रेड', 'ரொட்டி'],
     image: '🍞',
+    imageUrl: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=400&q=80',
     badge: 'Sale',
   },
   {
@@ -383,6 +405,7 @@ export const PRODUCTS = [
     substituteIds: [],
     keywords: ['croissant', 'croissants', 'pastry', 'breakfast pastry'],
     image: '🥐',
+    imageUrl: 'https://images.unsplash.com/photo-1555507036-ab1f4038808a?w=400&q=80',
   },
 
   // --- Snacks ---
@@ -401,6 +424,7 @@ export const PRODUCTS = [
     substituteIds: [],
     keywords: ['chips', 'potato chips', 'lays', 'salted chips', 'चिप्स'],
     image: '🥔',
+    imageUrl: 'https://images.unsplash.com/photo-1566478989037-eec170784d0b?w=400&q=80',
   },
   {
     id: 'prod-24',
@@ -417,6 +441,7 @@ export const PRODUCTS = [
     substituteIds: [],
     keywords: ['chocolate', 'dark chocolate', 'lindt', 'sweet', 'चॉकलेट'],
     image: '🍫',
+    imageUrl: 'https://images.unsplash.com/photo-1511381939415-e44015466834?w=400&q=80',
     badge: 'Special',
   },
   {
@@ -434,6 +459,7 @@ export const PRODUCTS = [
     substituteIds: [],
     keywords: ['almonds', 'nuts', 'roasted almonds', 'healthy snacks', 'बादाम'],
     image: '🥜',
+    imageUrl: 'https://images.unsplash.com/photo-1508061253366-f7da158b6d46?w=400&q=80',
   },
 
   // --- Pantry ---
@@ -452,6 +478,7 @@ export const PRODUCTS = [
     substituteIds: [],
     keywords: ['rice', 'basmati rice', 'royal rice', 'grain', 'चावल', 'அரிசி'],
     image: '🍚',
+    imageUrl: 'https://images.unsplash.com/photo-1586201375761-83865001e31c?w=400&q=80',
   },
   {
     id: 'prod-27',
@@ -468,6 +495,7 @@ export const PRODUCTS = [
     substituteIds: [],
     keywords: ['oil', 'olive oil', 'cooking oil', 'bertolli', 'तेल', 'எண்ணெய்'],
     image: '🫒',
+    imageUrl: 'https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?w=400&q=80',
   },
   {
     id: 'prod-28',
@@ -484,6 +512,7 @@ export const PRODUCTS = [
     substituteIds: [],
     keywords: ['pasta', 'penne', 'barilla', 'italian pasta', 'पास्ता'],
     image: '🍝',
+    imageUrl: 'https://images.unsplash.com/photo-1621996346565-e3d5d6281270?w=400&q=80',
     badge: 'Deal',
   },
 
@@ -503,6 +532,7 @@ export const PRODUCTS = [
     substituteIds: ['prod-30'],
     keywords: ['toothpaste', 'colgate', 'colgate toothpaste', 'dental', 'टूथपेस्ट', 'பற்பசை'],
     image: '🪥',
+    imageUrl: 'https://images.unsplash.com/photo-1559598467-f8b76c8155d0?w=400&q=80',
     badge: 'Under $5',
   },
   {
@@ -520,6 +550,7 @@ export const PRODUCTS = [
     substituteIds: ['prod-29'],
     keywords: ['toothpaste', 'sensodyne', 'sensitive teeth', 'टूथपेस्ट'],
     image: '🪥',
+    imageUrl: 'https://images.unsplash.com/photo-1559598467-f8b76c8155d0?w=400&q=80',
   },
   {
     id: 'prod-31',
@@ -536,6 +567,7 @@ export const PRODUCTS = [
     substituteIds: [],
     keywords: ['soap', 'dove', 'dove soap', 'bath soap', 'body wash', 'साबुन', 'சோப்பு'],
     image: '🧼',
+    imageUrl: 'https://images.unsplash.com/photo-1607006482140-aa252f9547d7?w=400&q=80',
     badge: 'Save $0.80',
   },
   {
@@ -553,6 +585,7 @@ export const PRODUCTS = [
     substituteIds: [],
     keywords: ['shampoo', 'hair wash', 'head and shoulders', 'शैम्पू'],
     image: '🧴',
+    imageUrl: 'https://images.unsplash.com/photo-1535585209827-a15fcdbc4c2d?w=400&q=80',
   },
 
   // --- Household ---
@@ -571,6 +604,7 @@ export const PRODUCTS = [
     substituteIds: [],
     keywords: ['paper towel', 'paper towels', 'bounty', 'kitchen roll', 'टिशू पेपर'],
     image: '🧻',
+    imageUrl: 'https://images.unsplash.com/photo-1584556812952-905ffd0c611a?w=400&q=80',
   },
   {
     id: 'prod-34',
@@ -587,6 +621,7 @@ export const PRODUCTS = [
     substituteIds: [],
     keywords: ['dish soap', 'dawn', 'dishwash', 'cleaner', 'लिक्विड सोप'],
     image: '🫧',
+    imageUrl: 'https://images.unsplash.com/photo-1585842378054-ee2e52f94b24?w=400&q=80',
     badge: 'Top Pick',
   },
   {
@@ -604,5 +639,27 @@ export const PRODUCTS = [
     substituteIds: [],
     keywords: ['detergent', 'tide', 'laundry detergent', 'washing liquid', 'डिटर्जेंट'],
     image: '🧺',
+    imageUrl: 'https://images.unsplash.com/photo-1610557892470-55d9e80c0bce?w=400&q=80',
+  },
+  {
+    id: 'prod-36',
+    name: 'Royal Toor Dal 1kg',
+    category: 'Pantry',
+    brand: 'Royal',
+    size: '1 kg',
+    unit: 'kg',
+    price: 3.99,
+    currency: '$',
+    available: true,
+    onSale: false,
+    seasonal: false,
+    substituteIds: [],
+    keywords: [
+      'toor dal', 'tuvar dal', 'arhar dal', 'dal', 'dall', 'pulses', 'daal',
+      'துவரம் பருப்பு', 'துவரம்பருப்பு', 'thuvaram paruppu', 'thuvaram parupu',
+      'तूर दाल', 'अरहर दाल', 'दाल'
+    ],
+    image: '🫘',
+    imageUrl: 'https://images.unsplash.com/photo-1515543237350-b3eea1ec8082?w=400&q=80',
   },
 ];

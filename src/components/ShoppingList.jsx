@@ -19,7 +19,9 @@ export default function ShoppingList({
   onDecrement,
   onRemove,
   onToggleCheck,
+  onToggleSelectAll,
   onClearList,
+  onProceedToCheckout,
 }) {
   const [showClearConfirm, setShowClearConfirm] = useState(false);
 
@@ -39,21 +41,39 @@ export default function ShoppingList({
     0
   );
   const checkedCount = items.filter((item) => item.checked).length;
+  const isAllSelected = items.length > 0 && checkedCount === items.length;
+  const isSomeSelected = checkedCount > 0 && checkedCount < items.length;
 
   return (
     <section className="shopping-list-section" aria-label="Shopping List">
       <div className="shopping-list-header">
         <div className="list-title-group">
           <h2 className="section-title">
-            <span className="section-title-icon" aria-hidden="true">📋</span> My Shopping List
+            <span className="section-title-icon" aria-hidden="true">🛍️</span> My Shopping List
           </h2>
           <span className="list-count-badge">
-            {items.length} {items.length === 1 ? 'item' : 'items'} ({totalQuantity} units)
+            {items.length} {items.length === 1 ? 'item' : 'items'} &middot; {totalQuantity} {totalQuantity === 1 ? 'unit' : 'units'}
           </span>
         </div>
 
         {items.length > 0 && (
           <div className="list-header-actions">
+            <label className="select-all-label">
+              <input
+                type="checkbox"
+                checked={isAllSelected}
+                ref={(input) => {
+                  if (input) {
+                    input.indeterminate = isSomeSelected;
+                  }
+                }}
+                onChange={(e) => onToggleSelectAll && onToggleSelectAll(e.target.checked)}
+                className="select-all-checkbox"
+                aria-label="Select all items in shopping list"
+              />
+              <span>Select All</span>
+            </label>
+
             {!showClearConfirm ? (
               <button
                 type="button"
@@ -106,7 +126,10 @@ export default function ShoppingList({
       ) : (
         <div className="shopping-categories-container">
           {Object.entries(groupedItems).map(([category, catItems]) => (
-            <div key={category} className="category-group-card">
+            <div
+              key={category}
+              className={`category-group-card cat-theme-${category.toLowerCase().replace(/[^a-z0-9]/g, '')}`}
+            >
               <div className="category-group-header">
                 <span className="category-icon" aria-hidden="true">
                   {CATEGORY_ICONS[category] || '📦'}
@@ -132,18 +155,34 @@ export default function ShoppingList({
             </div>
           ))}
 
-          {/* List Footer Summary */}
+          {/* List Footer Summary & Proceed to Checkout */}
           <div className="shopping-list-footer">
             <div className="footer-stat">
-              <span className="footer-stat-label">Completed:</span>
               <span className="footer-stat-value">
-                {checkedCount} / {items.length} items
+                {checkedCount} of {items.length} items completed {checkedCount === items.length && items.length > 0 ? '🎉' : ''}
               </span>
             </div>
+
+            <div className="footer-progress-bar-track" aria-hidden="true">
+              <div
+                className="footer-progress-bar-fill"
+                style={{ width: `${items.length > 0 ? (checkedCount / items.length) * 100 : 0}%` }}
+              />
+            </div>
+
             <div className="footer-stat total-stat">
               <span className="footer-stat-label">Estimated Total:</span>
               <span className="footer-total-cost">${totalCost.toFixed(2)}</span>
             </div>
+
+            <button
+              type="button"
+              onClick={onProceedToCheckout}
+              className="proceed-checkout-btn"
+              aria-label="Proceed to Checkout"
+            >
+              Proceed to Checkout &rarr;
+            </button>
           </div>
         </div>
       )}

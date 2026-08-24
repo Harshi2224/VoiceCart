@@ -1,10 +1,21 @@
 
-export default function SmartSuggestions({ recommendations, onAddSuggestion }) {
+import { useMemo } from 'react';
+
+export default function SmartSuggestions({
+  recommendations,
+  onAddSuggestion,
+  currentShoppingList = [],
+}) {
   const {
     historySuggestions = [],
     seasonalSaleSuggestions = [],
     substituteSuggestions = [],
   } = recommendations || {};
+
+  const listProductIds = useMemo(
+    () => new Set(currentShoppingList.map((item) => item.productId).filter(Boolean)),
+    [currentShoppingList]
+  );
 
   const totalSuggestions =
     historySuggestions.length +
@@ -12,6 +23,78 @@ export default function SmartSuggestions({ recommendations, onAddSuggestion }) {
     substituteSuggestions.length;
 
   if (totalSuggestions === 0) return null;
+
+  const getTagClass = (reason) => {
+    const r = (reason || '').toLowerCase();
+    if (r.includes('frequent')) return 'tag-frequent';
+    if (r.includes('recent') || r.includes('added')) return 'tag-recent';
+    if (r.includes('staple') || r.includes('weekly')) return 'tag-staple';
+    if (r.includes('restock') || r.includes('due')) return 'tag-restock';
+    if (r.includes('season')) return 'tag-season';
+    if (r.includes('sale') || r.includes('deal') || r.includes('off')) return 'tag-sale';
+    return 'tag-default';
+  };
+
+  const renderCard = (product, reason, keyPrefix) => {
+    const isInList = listProductIds.has(product.id);
+    const tagClass = getTagClass(reason);
+
+    return (
+      <div key={`${keyPrefix}-${product.id}`} className="suggestion-card">
+        <div className="suggestion-card-top">
+          <div className="suggestion-media-box">
+            {product.imageUrl ? (
+              <img
+                src={product.imageUrl}
+                alt={product.name}
+                className="suggestion-product-img"
+                loading="lazy"
+                onError={(e) => {
+                  e.target.style.display = 'none';
+                  const fallback = e.target.parentElement.querySelector('.suggestion-emoji-fallback');
+                  if (fallback) fallback.style.display = 'flex';
+                }}
+              />
+            ) : null}
+            <span
+              className="suggestion-emoji-fallback"
+              aria-hidden="true"
+              style={{ display: product.imageUrl ? 'none' : 'flex' }}
+            >
+              {product.image || '🛍️'}
+            </span>
+          </div>
+          <span className={`suggestion-reason-tag ${tagClass}`}>{reason}</span>
+        </div>
+        <div className="suggestion-info">
+          <h4 className="suggestion-product-name">{product.name}</h4>
+          <p className="suggestion-product-meta">
+            {product.brand} &bull; {product.size}
+          </p>
+        </div>
+        <div className="suggestion-card-bottom">
+          <div className="suggestion-price-group">
+            <span className="suggestion-product-price">
+              ${Number(product.price).toFixed(2)}
+            </span>
+            {product.originalPrice && (
+              <span className="suggestion-original-price">
+                ${Number(product.originalPrice).toFixed(2)}
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => onAddSuggestion(product)}
+            className={`suggestion-add-btn ${tagClass}-btn ${isInList ? 'btn-in-list' : ''}`}
+            aria-label={`Add ${product.name} to shopping list`}
+          >
+            {isInList ? '✓ In List' : '+ Add'}
+          </button>
+        </div>
+      </div>
+    );
+  };
 
   return (
     <section className="smart-suggestions-section" aria-label="Smart Recommendations">
@@ -27,36 +110,12 @@ export default function SmartSuggestions({ recommendations, onAddSuggestion }) {
         <div className="suggestion-category-block">
           <div className="suggestion-category-header">
             <span className="suggestion-badge-icon">🔄</span>
-            <h3 className="suggestion-category-title">From Your History & Regular Staples</h3>
+            <h3 className="suggestion-category-title">Good picks for your list</h3>
           </div>
           <div className="suggestions-grid">
-            {historySuggestions.map(({ product, reason }) => (
-              <div key={`hist-${product.id}`} className="suggestion-card">
-                <div className="suggestion-card-top">
-                  <span className="suggestion-product-emoji" aria-hidden="true">
-                    {product.image || '🛍️'}
-                  </span>
-                  <span className="suggestion-reason-tag tag-history">{reason}</span>
-                </div>
-                <div className="suggestion-info">
-                  <h4 className="suggestion-product-name">{product.name}</h4>
-                  <p className="suggestion-product-meta">
-                    {product.brand} &bull; {product.size}
-                  </p>
-                  <span className="suggestion-product-price">
-                    ${Number(product.price).toFixed(2)}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => onAddSuggestion(product)}
-                  className="suggestion-add-btn"
-                  aria-label={`Add ${product.name} to shopping list`}
-                >
-                  + Add to List
-                </button>
-              </div>
-            ))}
+            {historySuggestions.map(({ product, reason }) =>
+              renderCard(product, reason, 'hist')
+            )}
           </div>
         </div>
       )}
@@ -66,36 +125,12 @@ export default function SmartSuggestions({ recommendations, onAddSuggestion }) {
         <div className="suggestion-category-block">
           <div className="suggestion-category-header">
             <span className="suggestion-badge-icon">🏷️</span>
-            <h3 className="suggestion-category-title">Seasonal Picks & Special Offers</h3>
+            <h3 className="suggestion-category-title">Popular together & Special deals</h3>
           </div>
           <div className="suggestions-grid">
-            {seasonalSaleSuggestions.map(({ product, reason }) => (
-              <div key={`sale-${product.id}`} className="suggestion-card">
-                <div className="suggestion-card-top">
-                  <span className="suggestion-product-emoji" aria-hidden="true">
-                    {product.image || '🛍️'}
-                  </span>
-                  <span className="suggestion-reason-tag tag-sale">{reason}</span>
-                </div>
-                <div className="suggestion-info">
-                  <h4 className="suggestion-product-name">{product.name}</h4>
-                  <p className="suggestion-product-meta">
-                    {product.brand} &bull; {product.size}
-                  </p>
-                  <span className="suggestion-product-price">
-                    ${Number(product.price).toFixed(2)}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => onAddSuggestion(product)}
-                  className="suggestion-add-btn"
-                  aria-label={`Add ${product.name} to shopping list`}
-                >
-                  + Add to List
-                </button>
-              </div>
-            ))}
+            {seasonalSaleSuggestions.map(({ product, reason }) =>
+              renderCard(product, reason, 'sale')
+            )}
           </div>
         </div>
       )}
@@ -105,36 +140,12 @@ export default function SmartSuggestions({ recommendations, onAddSuggestion }) {
         <div className="suggestion-category-block">
           <div className="suggestion-category-header">
             <span className="suggestion-badge-icon">🌱</span>
-            <h3 className="suggestion-category-title">Smart Substitutes & Alternatives</h3>
+            <h3 className="suggestion-category-title">You might need this too</h3>
           </div>
           <div className="suggestions-grid">
-            {substituteSuggestions.map(({ product, reason }) => (
-              <div key={`sub-${product.id}`} className="suggestion-card">
-                <div className="suggestion-card-top">
-                  <span className="suggestion-product-emoji" aria-hidden="true">
-                    {product.image || '🛍️'}
-                  </span>
-                  <span className="suggestion-reason-tag tag-substitute">{reason}</span>
-                </div>
-                <div className="suggestion-info">
-                  <h4 className="suggestion-product-name">{product.name}</h4>
-                  <p className="suggestion-product-meta">
-                    {product.brand} &bull; {product.size}
-                  </p>
-                  <span className="suggestion-product-price">
-                    ${Number(product.price).toFixed(2)}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => onAddSuggestion(product)}
-                  className="suggestion-add-btn"
-                  aria-label={`Add ${product.name} to shopping list`}
-                >
-                  + Add to List
-                </button>
-              </div>
-            ))}
+            {substituteSuggestions.map(({ product, reason }) =>
+              renderCard(product, reason, 'sub')
+            )}
           </div>
         </div>
       )}

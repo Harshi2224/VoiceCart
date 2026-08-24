@@ -9,16 +9,16 @@ export default function VoiceControl({
   const getStatusLabel = () => {
     switch (voiceState) {
       case 'listening':
-        return 'Listening... Speak now';
+        return 'Listening...';
       case 'processing':
         return 'Processing your command...';
       case 'success':
         return 'Command recognized!';
       case 'error':
-        return 'Recognition error — tap to retry';
+        return 'Tap to retry';
       case 'idle':
       default:
-        return 'Tap microphone to speak';
+        return 'Tap to speak';
     }
   };
 
@@ -39,7 +39,7 @@ export default function VoiceControl({
           id="main-voice-mic-button"
           onClick={onToggleListen}
           disabled={!isSupported}
-          className={`voice-mic-button state-${voiceState} ${isListening ? 'is-active' : ''}`}
+          className={`voice-mic-button mic-main-button state-${voiceState} ${isListening ? 'is-active listening' : ''}`}
           aria-label={isListening ? 'Stop listening' : 'Start voice command listening'}
           title={isListening ? 'Stop listening' : 'Start voice command'}
         >
