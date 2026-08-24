@@ -1,39 +1,73 @@
 /**
- * LocalStorage wrapper with safe JSON serialization and error boundaries.
+ * LocalStorage wrapper with safe JSON serialization, error boundaries,
+ * and versioned storage migration for clean shopping-list initialization.
  */
 
 import { INITIAL_SHOPPING_HISTORY, INITIAL_PREFERENCES, INITIAL_RECENT_COMMANDS } from '../data/demoHistory.js';
 import { PRODUCTS } from '../data/products.js';
 
-const STORAGE_KEYS = {
-  SHOPPING_LIST: 'voice_assistant_shopping_list_v1',
+export const CURRENT_STORAGE_VERSION = '2';
+export const VERSION_KEY = 'voicecart_storage_version';
+
+export const STORAGE_KEYS = {
+  SHOPPING_LIST: 'voicecart_shopping_list_v2',
   SHOPPING_HISTORY: 'voice_assistant_history_v1',
   PREFERENCES: 'voice_assistant_prefs_v1',
   RECENT_COMMANDS: 'voice_assistant_commands_v1',
 };
 
+// Legacy keys from earlier versions containing hardcoded starter carts
+const LEGACY_SHOPPING_KEYS = [
+  'voice_assistant_shopping_list_v1',
+  'voice_assistant_seed_done_v1',
+  'voicecart_shopping_list_v1',
+];
+
+/**
+ * One-time storage migration routine.
+ * On first launch of version 2, clears legacy seeded shopping-list items from previous
+ * builds, initializes clean [] shopping list, and sets the version flag.
+ * Leaves authentication, user accounts, activity history, and preferences intact.
+ */
+export function runStorageMigration() {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    const storedVersion = localStorage.getItem(VERSION_KEY);
+    if (storedVersion !== CURRENT_STORAGE_VERSION) {
+      // Clear old legacy shopping cart data
+      LEGACY_SHOPPING_KEYS.forEach((key) => {
+        localStorage.removeItem(key);
+      });
+
+      // Initialize the new version shopping list as empty []
+      localStorage.setItem(STORAGE_KEYS.SHOPPING_LIST, JSON.stringify([]));
+
+      // Mark migration as completed
+      localStorage.setItem(VERSION_KEY, CURRENT_STORAGE_VERSION);
+    }
+  } catch (err) {
+    console.warn('Storage migration error:', err);
+  }
+}
+
+// Execute migration check on module evaluation
+runStorageMigration();
+
 /**
  * Retrieve current shopping list from localStorage.
- * Always starts with an empty list ([]) on initial load/new session.
+ * Always starts with an empty list ([]) on fresh session/first launch.
  */
 export function getStoredShoppingList() {
   try {
     if (typeof localStorage === 'undefined') return [];
+    runStorageMigration();
+
     const raw = localStorage.getItem(STORAGE_KEYS.SHOPPING_LIST);
     if (!raw) {
       return [];
     }
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-
-    // Clean up any legacy starter/demo seeds if previously saved
-    const isOldDemoSeed =
-      parsed.length === 2 &&
-      parsed.some((i) => i.id === 'item-init-1' || i.id === 'item-init-2');
-    if (isOldDemoSeed) {
-      saveStoredShoppingList([]);
-      return [];
-    }
 
     return parsed;
   } catch (err) {
@@ -42,6 +76,9 @@ export function getStoredShoppingList() {
   }
 }
 
+/**
+ * Save current shopping list to localStorage.
+ */
 export function saveStoredShoppingList(items) {
   try {
     if (typeof localStorage === 'undefined') return;
