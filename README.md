@@ -3,6 +3,9 @@
 A lightweight, accessible, mobile-first Voice Shopping Assistant web application built with **React**, **Vite**, and the native browser **Web Speech API**. It supports deterministic natural-language command recognition, multilingual input (English, Hindi, Tamil), real-time visual feedback, smart recommendations (history, seasonal/sale, and substitutes), catalog search with price/brand filtering, and persistent offline storage.
 
 ---
+## 🚀 Live Demo
+
+👉 [VoiceCart — Live Application](https://voice-cart-xi.vercel.app/)
 
 ## Key Features
 
