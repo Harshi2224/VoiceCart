@@ -172,7 +172,7 @@ export default function ShoppingList({
 
             <div className="footer-stat total-stat">
               <span className="footer-stat-label">Estimated Total:</span>
-              <span className="footer-total-cost">${totalCost.toFixed(2)}</span>
+              <span className="footer-total-cost">₹{totalCost.toFixed(2)}</span>
             </div>
 
             <button

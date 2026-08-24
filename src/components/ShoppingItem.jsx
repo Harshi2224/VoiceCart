@@ -48,7 +48,7 @@ export default function ShoppingItem({
           <span className="item-category-tag">{item.category}</span>
           {item.price && (
             <span className="item-unit-price">
-              ${Number(item.price).toFixed(2)} / {item.unit || 'unit'}
+              ₹{Number(item.price).toFixed(2)} / {item.unit || 'unit'}
             </span>
           )}
         </div>
@@ -79,7 +79,7 @@ export default function ShoppingItem({
       </div>
 
       <div className="item-price-col">
-        <span className="item-total-price">${itemTotal.toFixed(2)}</span>
+        <span className="item-total-price">₹{itemTotal.toFixed(2)}</span>
       </div>
 
       <div className="item-actions-col">

@@ -1,28 +1,27 @@
-
 import { useMemo } from 'react';
 
 export default function SmartSuggestions({
   recommendations,
+  historySuggestions: propHistorySuggestions,
+  seasonalSaleSuggestions: propSeasonalSaleSuggestions,
+  substituteSuggestions: propSubstituteSuggestions,
   onAddSuggestion,
   currentShoppingList = [],
+  shoppingList = [],
 }) {
-  const {
-    historySuggestions = [],
-    seasonalSaleSuggestions = [],
-    substituteSuggestions = [],
-  } = recommendations || {};
+  const activeShoppingList = currentShoppingList.length > 0 ? currentShoppingList : shoppingList;
+
+  const historySuggestions =
+    propHistorySuggestions || recommendations?.historySuggestions || [];
+  const seasonalSaleSuggestions =
+    propSeasonalSaleSuggestions || recommendations?.seasonalSaleSuggestions || [];
+  const substituteSuggestions =
+    propSubstituteSuggestions || recommendations?.substituteSuggestions || [];
 
   const listProductIds = useMemo(
-    () => new Set(currentShoppingList.map((item) => item.productId).filter(Boolean)),
-    [currentShoppingList]
+    () => new Set(activeShoppingList.map((item) => item.productId).filter(Boolean)),
+    [activeShoppingList]
   );
-
-  const totalSuggestions =
-    historySuggestions.length +
-    seasonalSaleSuggestions.length +
-    substituteSuggestions.length;
-
-  if (totalSuggestions === 0) return null;
 
   const getTagClass = (reason) => {
     const r = (reason || '').toLowerCase();
@@ -31,11 +30,13 @@ export default function SmartSuggestions({
     if (r.includes('staple') || r.includes('weekly')) return 'tag-staple';
     if (r.includes('restock') || r.includes('due')) return 'tag-restock';
     if (r.includes('season')) return 'tag-season';
-    if (r.includes('sale') || r.includes('deal') || r.includes('off')) return 'tag-sale';
+    if (r.includes('sale') || r.includes('deal') || r.includes('off') || r.includes('discount')) return 'tag-sale';
+    if (r.includes('pair') || r.includes('with')) return 'tag-frequent';
     return 'tag-default';
   };
 
   const renderCard = (product, reason, keyPrefix) => {
+    if (!product) return null;
     const isInList = listProductIds.has(product.id);
     const tagClass = getTagClass(reason);
 
@@ -75,11 +76,11 @@ export default function SmartSuggestions({
         <div className="suggestion-card-bottom">
           <div className="suggestion-price-group">
             <span className="suggestion-product-price">
-              ${Number(product.price).toFixed(2)}
+              ₹{Number(product.price).toFixed(2)}
             </span>
             {product.originalPrice && (
               <span className="suggestion-original-price">
-                ${Number(product.originalPrice).toFixed(2)}
+                ₹{Number(product.originalPrice).toFixed(2)}
               </span>
             )}
           </div>
@@ -110,7 +111,7 @@ export default function SmartSuggestions({
         <div className="suggestion-category-block">
           <div className="suggestion-category-header">
             <span className="suggestion-badge-icon">🔄</span>
-            <h3 className="suggestion-category-title">Good picks for your list</h3>
+            <h3 className="suggestion-category-title">Picks based on your habits & staples</h3>
           </div>
           <div className="suggestions-grid">
             {historySuggestions.map(({ product, reason }) =>
@@ -125,7 +126,7 @@ export default function SmartSuggestions({
         <div className="suggestion-category-block">
           <div className="suggestion-category-header">
             <span className="suggestion-badge-icon">🏷️</span>
-            <h3 className="suggestion-category-title">Popular together & Special deals</h3>
+            <h3 className="suggestion-category-title">Seasonal picks & special discounts</h3>
           </div>
           <div className="suggestions-grid">
             {seasonalSaleSuggestions.map(({ product, reason }) =>
@@ -135,12 +136,12 @@ export default function SmartSuggestions({
         </div>
       )}
 
-      {/* 3. Substitutes Recommendations */}
+      {/* 3. Substitutes & Complementary Items */}
       {substituteSuggestions.length > 0 && (
         <div className="suggestion-category-block">
           <div className="suggestion-category-header">
             <span className="suggestion-badge-icon">🌱</span>
-            <h3 className="suggestion-category-title">You might need this too</h3>
+            <h3 className="suggestion-category-title">Pairs well with your cart</h3>
           </div>
           <div className="suggestions-grid">
             {substituteSuggestions.map(({ product, reason }) =>

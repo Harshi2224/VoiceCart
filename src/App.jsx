@@ -7,6 +7,8 @@ import ShoppingList from './components/ShoppingList.jsx';
 import SearchSection from './components/SearchSection.jsx';
 import SmartSuggestions from './components/SmartSuggestions.jsx';
 import CheckoutFlow from './components/CheckoutFlow.jsx';
+import AuthModal from './components/AuthModal.jsx';
+import UserHistoryModal from './components/UserHistoryModal.jsx';
 
 import {
   getStoredShoppingList,
@@ -23,10 +25,17 @@ import {
   createSpeechRecognizer,
 } from './utils/speechRecognition.js';
 import { getSmartRecommendations } from './utils/recommendations.js';
+import { getCurrentUser, logoutUser } from './utils/auth.js';
+import { recordUserActivity } from './utils/userHistory.js';
 
 export default function App() {
   // Shopping list state
   const [shoppingList, setShoppingList] = useState(() => getStoredShoppingList());
+
+  // User Auth & History State
+  const [currentUser, setCurrentUser] = useState(() => getCurrentUser());
+  const [isAuthOpen, setIsAuthOpen] = useState(false);
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
 
   // User preferences & language
   const [preferences, setPreferences] = useState(() => getStoredPreferences());
@@ -79,29 +88,33 @@ export default function App() {
     };
   }, []);
 
-  // Handle language change
+  // Reset voice state to idle after success or error display
+  useEffect(() => {
+    if (voiceState === 'success' || voiceState === 'error') {
+      const timer = setTimeout(() => {
+        setVoiceState('idle');
+      }, 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [voiceState]);
+
   const handleLanguageChange = (newLang) => {
     setSelectedLanguage(newLang);
-    const updatedPrefs = { ...preferences, defaultLanguage: newLang };
-    setPreferences(updatedPrefs);
-    saveStoredPreferences(updatedPrefs);
+    const updated = { ...preferences, defaultLanguage: newLang };
+    setPreferences(updated);
+    saveStoredPreferences(updated);
+  };
 
-    if (isListening && speechRecognizerRef.current) {
-      speechRecognizerRef.current.stop();
-      setIsListening(false);
-      setVoiceState('idle');
-    }
-
+  const handleLogout = () => {
+    logoutUser();
+    setCurrentUser(null);
     setStatusMessage({
       type: 'info',
-      message: `Recognition language switched to ${newLang}`,
+      message: 'You have been logged out.',
     });
   };
 
-  /**
-   * Central command execution handler.
-   * Handles parsed ADD, REMOVE, MODIFY, SEARCH, CLEAR, VIEW_LIST and UNKNOWN intents.
-   */
+  // Process user command text (voice or typed)
   const handleExecuteCommand = (rawText) => {
     if (!rawText || !rawText.trim()) return;
 
@@ -110,8 +123,15 @@ export default function App() {
 
     // Record in recent commands history
     const recent = getRecentCommands();
-
     const parsed = parseCommand(rawText);
+
+    if (currentUser) {
+      recordUserActivity(currentUser.email, {
+        type: 'VOICE_COMMAND',
+        action: `Command: "${rawText}"`,
+        details: rawText,
+      });
+    }
 
     switch (parsed.intent) {
       case 'ADD': {
@@ -142,8 +162,9 @@ export default function App() {
               category: parsed.category || matchedProduct?.category || 'General',
               quantity: itemQuantity,
               unit: parsed.unit || matchedProduct?.unit || 'unit',
-              price: matchedProduct ? matchedProduct.price : 2.99,
+              price: matchedProduct ? matchedProduct.price : 50,
               image: matchedProduct?.image || '🛒',
+              imageUrl: matchedProduct?.imageUrl || null,
               checked: false,
               addedAt: Date.now(),
             };
@@ -156,6 +177,15 @@ export default function App() {
           name: itemName,
           category: parsed.category || 'General',
         });
+
+        if (currentUser) {
+          recordUserActivity(currentUser.email, {
+            type: 'ADD_ITEM',
+            action: `Added ${itemName} (x${itemQuantity})`,
+            itemName: itemName,
+            quantity: itemQuantity,
+          });
+        }
 
         saveRecentCommands([
           { id: `cmd-${Date.now()}`, text: rawText, intent: 'ADD', success: true, timestamp: Date.now() },
@@ -199,6 +229,14 @@ export default function App() {
             }
           } else {
             setShoppingList((prev) => prev.filter((i) => i.id !== matchedItem.id));
+          }
+
+          if (currentUser) {
+            recordUserActivity(currentUser.email, {
+              type: 'REMOVE_ITEM',
+              action: `Removed ${removedItemName}`,
+              itemName: removedItemName,
+            });
           }
 
           setVoiceState('success');
@@ -262,8 +300,9 @@ export default function App() {
               category: parsed.category || 'General',
               quantity: newQty,
               unit: parsed.unit || matchedProduct?.unit || 'unit',
-              price: matchedProduct ? matchedProduct.price : 2.99,
+              price: matchedProduct ? matchedProduct.price : 50,
               image: matchedProduct?.image || '🛒',
+              imageUrl: matchedProduct?.imageUrl || null,
               checked: false,
               addedAt: Date.now(),
             };
@@ -271,6 +310,15 @@ export default function App() {
             return [newItem, ...prev];
           }
         });
+
+        if (currentUser) {
+          recordUserActivity(currentUser.email, {
+            type: 'QTY_CHANGE',
+            action: `Updated ${modifiedItemName} quantity to ${newQty}`,
+            itemName: modifiedItemName,
+            quantity: newQty,
+          });
+        }
 
         saveRecentCommands([
           { id: `cmd-${Date.now()}`, text: rawText, intent: 'MODIFY', success: itemModified, timestamp: Date.now() },
@@ -301,14 +349,13 @@ export default function App() {
         ]);
 
         setVoiceState('success');
-        const priceLabel = parsed.maxPrice ? ` under $${parsed.maxPrice}` : '';
+        const priceLabel = parsed.maxPrice ? ` under ₹${parsed.maxPrice}` : '';
         const brandLabel = parsed.brand ? ` ${parsed.brand}` : '';
         setStatusMessage({
           type: 'success',
           message: `Searching for${brandLabel} "${parsed.query}"${priceLabel}`,
         });
 
-        // Automatically switch to Catalog Search view so search results are immediately visible
         setActiveTab('catalog');
         break;
       }
@@ -325,6 +372,12 @@ export default function App() {
 
       case 'CLEAR': {
         setShoppingList([]);
+        if (currentUser) {
+          recordUserActivity(currentUser.email, {
+            type: 'CLEAR_LIST',
+            action: 'Cleared entire shopping list',
+          });
+        }
         saveRecentCommands([
           { id: `cmd-${Date.now()}`, text: rawText, intent: 'CLEAR', success: true, timestamp: Date.now() },
           ...recent,
@@ -339,6 +392,10 @@ export default function App() {
 
       case 'UNKNOWN':
       default: {
+        saveRecentCommands([
+          { id: `cmd-${Date.now()}`, text: rawText, intent: 'UNKNOWN', success: false, timestamp: Date.now() },
+          ...recent,
+        ]);
         setVoiceState('error');
         setStatusMessage({
           type: 'error',
@@ -348,13 +405,9 @@ export default function App() {
         break;
       }
     }
-
-    setTimeout(() => {
-      setVoiceState((current) => (current === 'listening' ? current : 'idle'));
-    }, 3500);
   };
 
-  // Toggle microphone listening
+  // Voice Microphone Toggle
   const handleToggleListen = () => {
     if (isListening) {
       if (speechRecognizerRef.current) {
@@ -368,63 +421,85 @@ export default function App() {
     if (!isSpeechSupported) {
       setStatusMessage({
         type: 'error',
-        message: 'Voice recognition is not supported in this browser. You can type commands instead.',
+        message: 'Native Web Speech API is not supported in this browser. Please use Google Chrome, Microsoft Edge, or Apple Safari!',
       });
       return;
     }
 
-    setTranscript('');
-    setVoiceState('listening');
-    setIsListening(true);
-    setStatusMessage(null);
-
-    speechRecognizerRef.current = createSpeechRecognizer({
-      language: selectedLanguage,
-      onStart: () => {
-        setIsListening(true);
-        setVoiceState('listening');
-      },
-      onInterim: (interimText) => {
-        setTranscript(interimText);
-      },
-      onResult: (finalText) => {
-        setTranscript(finalText);
-        setIsListening(false);
-        handleExecuteCommand(finalText);
-      },
-      onError: (err) => {
-        setIsListening(false);
-        setVoiceState('error');
-        setStatusMessage({
-          type: 'error',
-          message: err.message,
-          suggestion: err.type === 'permission-denied'
-            ? 'For voice input, please allow microphone access in your browser.'
-            : undefined,
-        });
-        setTimeout(() => {
-          setVoiceState('idle');
-        }, 4000);
-      },
-      onEnd: ({ hadResult }) => {
-        setIsListening(false);
-        if (!hadResult) {
-          setVoiceState('idle');
-        }
-      },
-    });
-
+    // Abort any lingering active instance
     if (speechRecognizerRef.current) {
-      speechRecognizerRef.current.start();
+      speechRecognizerRef.current.abort();
+    }
+
+    try {
+      const recognizer = createSpeechRecognizer({
+        language: selectedLanguage,
+        onStart: () => {
+          setIsListening(true);
+          setVoiceState('listening');
+          setTranscript('');
+        },
+        onInterim: (interimText) => {
+          setTranscript(interimText);
+        },
+        onResult: (finalText) => {
+          setIsListening(false);
+          setTranscript(finalText);
+          handleExecuteCommand(finalText);
+        },
+        onError: (err) => {
+          setIsListening(false);
+          if (err.type !== 'aborted') {
+            setVoiceState('error');
+            if (err.message) {
+              setStatusMessage({
+                type: 'error',
+                message: err.message,
+              });
+            }
+          } else {
+            setVoiceState('idle');
+          }
+        },
+        onEnd: ({ hadResult }) => {
+          setIsListening(false);
+          setVoiceState((curr) => (curr === 'listening' ? 'idle' : curr));
+        },
+      });
+
+      speechRecognizerRef.current = recognizer;
+      if (recognizer) {
+        recognizer.start();
+      }
+    } catch (err) {
+      console.error('Speech recognition error:', err);
+      setIsListening(false);
+      setVoiceState('error');
+      setStatusMessage({
+        type: 'error',
+        message: 'Failed to start speech recognition. Please check microphone permissions in your browser.',
+      });
     }
   };
 
-  // Manual list item quantity modifiers
+  // Shopping List item mutations
   const handleIncrement = (itemId) => {
     setShoppingList((prev) =>
-      prev.map((item) =>
-        item.id === itemId ? { ...item, quantity: item.quantity + 1 } : item
-      )
+      prev.map((item) => {
+        if (item.id === itemId) {
+          const nextQty = (item.quantity || 1) + 1;
+          if (currentUser) {
+            recordUserActivity(currentUser.email, {
+              type: 'QTY_CHANGE',
+              action: `Increased ${item.name} quantity to ${nextQty}`,
+              itemName: item.name,
+              quantity: nextQty,
+            });
+          }
+          return { ...item, quantity: nextQty };
+        }
+        return item;
+      })
     );
   };
 
@@ -433,8 +508,26 @@ export default function App() {
       prev
         .map((item) => {
           if (item.id === itemId) {
-            const nextQty = item.quantity - 1;
-            return nextQty > 0 ? { ...item, quantity: nextQty } : null;
+            const nextQty = (item.quantity || 1) - 1;
+            if (nextQty > 0) {
+              if (currentUser) {
+                recordUserActivity(currentUser.email, {
+                  type: 'QTY_CHANGE',
+                  action: `Decreased ${item.name} quantity to ${nextQty}`,
+                  itemName: item.name,
+                  quantity: nextQty,
+                });
+              }
+              return { ...item, quantity: nextQty };
+            }
+            if (currentUser) {
+              recordUserActivity(currentUser.email, {
+                type: 'REMOVE_ITEM',
+                action: `Removed ${item.name}`,
+                itemName: item.name,
+              });
+            }
+            return null;
           }
           return item;
         })
@@ -443,12 +536,21 @@ export default function App() {
   };
 
   const handleRemove = (itemId) => {
-    const item = shoppingList.find((i) => i.id === itemId);
-    setShoppingList((prev) => prev.filter((i) => i.id !== itemId));
-    if (item) {
+    const itemToRemove = shoppingList.find((i) => i.id === itemId);
+    setShoppingList((prev) => prev.filter((item) => item.id !== itemId));
+
+    if (itemToRemove) {
+      if (currentUser) {
+        recordUserActivity(currentUser.email, {
+          type: 'REMOVE_ITEM',
+          action: `Removed ${itemToRemove.name}`,
+          itemName: itemToRemove.name,
+        });
+      }
+
       setStatusMessage({
         type: 'info',
-        message: `Removed ${item.name} from list`,
+        message: `Removed ${itemToRemove.name} from list`,
       });
     }
   };
@@ -469,6 +571,12 @@ export default function App() {
 
   const handleClearList = () => {
     setShoppingList([]);
+    if (currentUser) {
+      recordUserActivity(currentUser.email, {
+        type: 'CLEAR_LIST',
+        action: 'Cleared entire shopping list',
+      });
+    }
     setStatusMessage({
       type: 'info',
       message: 'Shopping list cleared',
@@ -498,6 +606,7 @@ export default function App() {
           unit: product.unit || 'unit',
           price: product.price,
           image: product.image || '🛒',
+          imageUrl: product.imageUrl || null,
           checked: false,
           addedAt: Date.now(),
         };
@@ -506,6 +615,15 @@ export default function App() {
     });
 
     recordPurchaseInHistory(product);
+
+    if (currentUser) {
+      recordUserActivity(currentUser.email, {
+        type: 'ADD_ITEM',
+        action: `Added ${product.name} (x${quantity})`,
+        itemName: product.name,
+        quantity: quantity,
+      });
+    }
 
     setStatusMessage({
       type: 'success',
@@ -547,6 +665,10 @@ export default function App() {
         totalItemsCount={totalItemsCount}
         totalEstimatedPrice={totalEstimatedPrice}
         isSpeechSupported={isSpeechSupported}
+        currentUser={currentUser}
+        onOpenAuthModal={() => setIsAuthOpen(true)}
+        onLogout={handleLogout}
+        onOpenHistory={() => setIsHistoryOpen(true)}
       />
 
       {/* Main Multi-View Navigation Tab Bar */}
@@ -598,21 +720,22 @@ export default function App() {
             <span className="nav-tab-icon" aria-hidden="true">✨</span>
             <span className="nav-tab-text">Smart Suggestions</span>
             {totalSuggestionsCount > 0 && (
-              <span className="nav-tab-badge badge-glow">{totalSuggestionsCount}</span>
+              <span className="nav-tab-badge badge-purple">{totalSuggestionsCount}</span>
             )}
           </button>
         </div>
       </nav>
 
-      <main className="main-content-container">
-        {/* Dynamic Status / Feedback Alert Banner */}
+      {/* Main Content Area */}
+      <main className="app-main-content">
+        {/* Global Feedback Banner */}
         <StatusBanner
           status={statusMessage}
           onDismiss={() => setStatusMessage(null)}
         />
 
         {/* ===================================================================
-            VIEW 1: VOICE SHOPPING VIEW (CLEAN PRO SAAS WORKSPACE)
+            VIEW 1: VOICE SHOPPING VIEW (HERO & VOICE COMMAND CENTER)
             =================================================================== */}
         {activeTab === 'voice' && (
           <div className="tab-view-container view-voice">
@@ -662,12 +785,22 @@ export default function App() {
                     onToggleListen={handleToggleListen}
                     isSupported={isSpeechSupported}
                   />
-                  <div className="hero-grocery-illustration" aria-hidden="true">
+
+                  {/* Clickable 3D Grocery Basket Image -> Opens Shopping List */}
+                  <div
+                    className="hero-grocery-illustration hero-basket-clickable"
+                    onClick={() => setActiveTab('list')}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setActiveTab('list')}
+                    title="Click to view your Shopping List"
+                  >
                     <img
                       src="/hero-grocery-basket.jpg"
-                      alt="3D Green Grocery Basket with Fresh Groceries"
+                      alt="3D Green Grocery Basket with Fresh Groceries - Click to view Shopping List"
                       className="hero-grocery-img"
                     />
+                    <span className="basket-click-badge">View List 🛒</span>
                   </div>
                 </div>
               </div>
@@ -681,47 +814,80 @@ export default function App() {
               </div>
             </div>
 
-            {/* Compact Persistent Shopping Status Bar */}
-            <div className="list-status-bar">
-              <div className="status-bar-left">
-                <span className="status-bar-icon" aria-hidden="true">🛒</span>
-                <span className="status-bar-title">Shopping List Summary</span>
+            {/* Dynamic Full Shopping List Summary Section */}
+            <section className="home-summary-section" aria-label="Shopping List Summary">
+              <div className="home-summary-header">
+                <div className="home-summary-header-left">
+                  <span className="home-summary-badge-icon" aria-hidden="true">🛒</span>
+                  <div>
+                    <h3 className="home-summary-title">Shopping List Summary</h3>
+                    <span className="home-summary-subtitle">
+                      {shoppingList.length === 0
+                        ? '0 items in list'
+                        : `${totalItemsCount} item${totalItemsCount !== 1 ? 's' : ''} (${shoppingList.length} unique)`}
+                    </span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('list')}
+                  className="home-summary-cta-btn"
+                  aria-label="View Full Shopping List"
+                >
+                  View Full List ({shoppingList.length}) &rarr;
+                </button>
               </div>
 
               {shoppingList.length === 0 ? (
-                <p className="status-bar-empty">Your list is currently empty. Speak or type above to add items!</p>
+                <div className="home-summary-empty">
+                  <span className="home-empty-icon" aria-hidden="true">🧺</span>
+                  <p className="home-empty-title">Your shopping list is empty</p>
+                  <p className="home-empty-desc">
+                    Add items using voice shopping above or from Catalog Search.
+                  </p>
+                </div>
               ) : (
-                <div className="status-bar-items-row">
-                  <div className="status-chips-inline">
-                    {shoppingList.slice(0, 4).map((item) => (
-                      <span key={item.id} className="status-chip">
-                        <span className="chip-name">{item.name}</span>
-                        <span className="chip-qty">×{item.quantity}</span>
-                      </span>
-                    ))}
-                    {shoppingList.length > 4 && (
-                      <span className="status-chip chip-more">+{shoppingList.length - 4} more</span>
-                    )}
+                <div className="home-summary-content">
+                  <div className="home-summary-table-header">
+                    <span className="col-item">Item</span>
+                    <span className="col-qty">Quantity</span>
+                    <span className="col-price">Est. Price</span>
                   </div>
-                  <div className="status-bar-total">
-                    Est. Total: <strong>${totalEstimatedPrice.toFixed(2)}</strong>
+
+                  <ul className="home-summary-items-list">
+                    {shoppingList.map((item) => {
+                      const itemTotal = (Number(item.price) || 0) * (Number(item.quantity) || 1);
+                      return (
+                        <li key={item.id} className="home-summary-row">
+                          <div className="home-summary-item-name">
+                            <span className="home-summary-item-icon" aria-hidden="true">
+                              {item.image || '🛒'}
+                            </span>
+                            <span className="item-text-name">{item.name}</span>
+                          </div>
+                          <div className="home-summary-qty">
+                            ×{item.quantity} {item.unit ? <span className="unit-text">{item.unit}</span> : ''}
+                          </div>
+                          <div className="home-summary-price">
+                            ₹{itemTotal.toFixed(2)}
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+
+                  <div className="home-summary-footer">
+                    <span className="home-summary-total-label">Total Estimated</span>
+                    <span className="home-summary-total-amount">₹{totalEstimatedPrice.toFixed(2)}</span>
                   </div>
                 </div>
               )}
-
-              <button
-                type="button"
-                onClick={() => setActiveTab('list')}
-                className="status-bar-btn"
-              >
-                View Full List ({shoppingList.length}) &rarr;
-              </button>
-            </div>
+            </section>
           </div>
         )}
 
         {/* ===================================================================
-            VIEW 2: SHOPPING LIST VIEW (DENSE SAAS LIST)
+            VIEW 2: SHOPPING LIST VIEW
             =================================================================== */}
         {activeTab === 'list' && (
           <div className="tab-view-container view-list">
@@ -740,8 +906,18 @@ export default function App() {
               <CheckoutFlow
                 items={shoppingList}
                 totalEstimatedPrice={totalEstimatedPrice}
+                currentUser={currentUser}
                 onBackToCart={() => setIsCheckingOut(false)}
-                onClearCart={() => setShoppingList([])}
+                onClearCart={() => {
+                  setShoppingList([]);
+                  if (currentUser) {
+                    recordUserActivity(currentUser.email, {
+                      type: 'CHECKOUT',
+                      action: 'Completed order checkout',
+                      details: `Total: ₹${totalEstimatedPrice.toFixed(2)}`,
+                    });
+                  }
+                }}
                 onContinueShopping={() => {
                   setIsCheckingOut(false);
                   setActiveTab('voice');
@@ -752,36 +928,62 @@ export default function App() {
         )}
 
         {/* ===================================================================
-            VIEW 3: CATALOG SEARCH VIEW (STRUCTURED SAAS GRID)
+            VIEW 3: CATALOG SEARCH VIEW
             =================================================================== */}
         {activeTab === 'catalog' && (
           <div className="tab-view-container view-catalog">
             <SearchSection
-              searchQuery={searchCriteria.query}
-              brandFilter={searchCriteria.brand}
-              minPrice={searchCriteria.minPrice}
-              maxPrice={searchCriteria.maxPrice}
+              searchCriteria={searchCriteria}
               onSearchChange={handleSearchChange}
               onResetSearch={handleResetSearch}
+              shoppingList={shoppingList}
               onAddToCart={handleAddToCart}
-              currentShoppingList={shoppingList}
             />
           </div>
         )}
 
         {/* ===================================================================
-            VIEW 4: SMART SUGGESTIONS VIEW (RESTRAINED AI RECOMMENDATIONS)
+            VIEW 4: SMART SUGGESTIONS VIEW
             =================================================================== */}
         {activeTab === 'suggestions' && (
           <div className="tab-view-container view-suggestions">
             <SmartSuggestions
               recommendations={smartRecommendations}
-              onAddSuggestion={handleAddToCart}
+              historySuggestions={smartRecommendations.historySuggestions}
+              seasonalSaleSuggestions={smartRecommendations.seasonalSaleSuggestions}
+              substituteSuggestions={smartRecommendations.substituteSuggestions}
+              shoppingList={shoppingList}
               currentShoppingList={shoppingList}
+              onAddSuggestion={handleAddToCart}
             />
           </div>
         )}
       </main>
+
+      {/* User Auth Modal */}
+      <AuthModal
+        isOpen={isAuthOpen}
+        onClose={() => setIsAuthOpen(false)}
+        onAuthSuccess={(user) => {
+          setCurrentUser(user);
+          setStatusMessage({
+            type: 'success',
+            message: `Welcome to VoiceCart, ${user.name}!`,
+          });
+        }}
+      />
+
+      {/* User History Modal */}
+      <UserHistoryModal
+        isOpen={isHistoryOpen}
+        onClose={() => setIsHistoryOpen(false)}
+        currentUser={currentUser}
+      />
+
+      {/* Minimal Footer */}
+      <footer className="app-footer">
+        <p>VoiceCart &copy; 2026 Smart Grocery Shopping. Powered by Web Speech API.</p>
+      </footer>
     </div>
   );
 }

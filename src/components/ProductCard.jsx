@@ -53,7 +53,7 @@ export default function ProductCard({
         </p>
         <div className="product-category-row">
           <span className="product-category-label">{product.category}</span>
-          <span className="product-price-tag">${Number(product.price).toFixed(2)}</span>
+          <span className="product-price-tag">₹{Number(product.price).toFixed(2)}</span>
         </div>
       </div>
 

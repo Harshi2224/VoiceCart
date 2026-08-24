@@ -504,14 +504,14 @@ export function extractPriceConstraints(text) {
     return { minPrice, maxPrice, cleanedText: cleaned };
   }
 
-  const underMatch = cleaned.match(/(?:under|below|less\s+than)\s+\$?(\d+(?:\.\d+)?)(?:\s+(?:dollars|bucks|rupees|rs|usd))?/i);
+  const underMatch = cleaned.match(/(?:under|below|less\s+than)\s+[₹$]?(\d+(?:\.\d+)?)(?:\s+(?:dollars|bucks|rupees|rupee|rs|inr|usd))?/i);
   if (underMatch) {
     const maxPrice = parseFloat(underMatch[1]);
     cleaned = cleaned.replace(underMatch[0], ' ').replace(/\s+/g, ' ').trim();
     return { minPrice: null, maxPrice, cleanedText: cleaned };
   }
 
-  const overMatch = cleaned.match(/(?:above|over|more\s+than)\s+\$?(\d+(?:\.\d+)?)(?:\s+(?:dollars|bucks|rupees|rs|usd))?/i);
+  const overMatch = cleaned.match(/(?:above|over|more\s+than)\s+[₹$]?(\d+(?:\.\d+)?)(?:\s+(?:dollars|bucks|rupees|rupee|rs|inr|usd))?/i);
   if (overMatch) {
     const minPrice = parseFloat(overMatch[1]);
     cleaned = cleaned.replace(overMatch[0], ' ').replace(/\s+/g, ' ').trim();

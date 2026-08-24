@@ -45,11 +45,11 @@ export const INITIAL_SHOPPING_HISTORY = [
 export const INITIAL_PREFERENCES = {
   favoriteBrands: ['FreshFarm', 'DairyPure', 'Colgate', 'Dove', 'BakersArt'],
   dietary: ['Organic', 'Vegetarian'],
-  preferredCurrency: '$',
+  preferredCurrency: '₹',
   defaultLanguage: 'en-US',
 };
 
 export const INITIAL_RECENT_COMMANDS = [
   { id: 'cmd-1', text: 'Add 2 bottles of water', intent: 'ADD', success: true, timestamp: Date.now() - 3600000 },
-  { id: 'cmd-2', text: 'Find toothpaste under 5 dollars', intent: 'SEARCH', success: true, timestamp: Date.now() - 1800000 },
+  { id: 'cmd-2', text: 'Find toothpaste under 100 rupees', intent: 'SEARCH', success: true, timestamp: Date.now() - 1800000 },
 ];

@@ -1,34 +1,42 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 export default function CheckoutFlow({
   items = [],
   totalEstimatedPrice = 0,
+  currentUser = null,
   onBackToCart,
   onClearCart,
   onContinueShopping,
 }) {
   const [step, setStep] = useState('delivery'); // 'delivery' | 'payment' | 'confirmation'
 
-  // Delivery Form State
+  // Delivery Form State - populated from currentUser, all other fields empty by default
   const [formData, setFormData] = useState({
-    fullName: 'Alex Morgan',
-    phone: '+1 (555) 234-5678',
-    address: '742 Evergreen Terrace',
-    city: 'Springfield',
-    state: 'CA',
-    zip: '90210',
+    fullName: currentUser?.name || '',
+    phone: '',
+    address: '',
+    city: '',
+    state: '',
+    zip: '',
     deliveryMethod: 'standard', // 'standard' | 'express'
   });
 
-  // Payment Form State
+  // Keep full name in sync with logged-in user if not manually modified
+  useEffect(() => {
+    if (currentUser?.name && !formData.fullName) {
+      setFormData((prev) => ({ ...prev, fullName: currentUser.name }));
+    }
+  }, [currentUser]);
+
+  // Payment Form State - empty by default with placeholders, no hardcoded values
   const [paymentMethod, setPaymentMethod] = useState('card'); // 'card' | 'upi' | 'cod'
   const [cardData, setCardData] = useState({
-    cardNumber: '•••• •••• •••• 4242',
-    cardName: 'Alex Morgan',
-    expiry: '12/28',
-    cvv: '•••',
+    cardNumber: '',
+    cardName: currentUser?.name || '',
+    expiry: '',
+    cvv: '',
   });
-  const [upiId, setUpiId] = useState('alexmorgan@upi');
+  const [upiId, setUpiId] = useState('');
 
   // Saved Order Snapshot for Confirmation
   const [placedOrder, setPlacedOrder] = useState(null);
@@ -40,7 +48,7 @@ export default function CheckoutFlow({
   );
   const subtotal = currentSubtotal > 0 ? currentSubtotal : (placedOrder ? placedOrder.subtotal : totalEstimatedPrice);
 
-  const deliveryFee = formData.deliveryMethod === 'express' ? 4.99 : 0.00;
+  const deliveryFee = formData.deliveryMethod === 'express' ? 50 : 0.00;
   const grandTotal = subtotal + deliveryFee;
 
   const handleInputChange = (e) => {
@@ -51,12 +59,12 @@ export default function CheckoutFlow({
   const handlePlaceOrder = (e) => {
     if (e) e.preventDefault();
     const finalSnapshot = {
-      orderId: 'VC-20260823-001',
+      orderId: `VC-${Date.now().toString().slice(-6)}`,
       items: [...items],
       subtotal,
       deliveryFee,
       grandTotal,
-      deliveryAddress: `${formData.fullName}, ${formData.address}, ${formData.city}`,
+      deliveryAddress: `${formData.fullName || 'Customer'}${formData.address ? `, ${formData.address}` : ''}${formData.city ? `, ${formData.city}` : ''}`,
     };
     setPlacedOrder(finalSnapshot);
     setStep('confirmation');
@@ -101,6 +109,7 @@ export default function CheckoutFlow({
                 name="fullName"
                 value={formData.fullName}
                 onChange={handleInputChange}
+                placeholder="Enter full name"
                 className="checkout-input"
                 required
               />
@@ -114,6 +123,7 @@ export default function CheckoutFlow({
                 name="phone"
                 value={formData.phone}
                 onChange={handleInputChange}
+                placeholder="Enter phone number"
                 className="checkout-input"
                 required
               />
@@ -127,6 +137,7 @@ export default function CheckoutFlow({
                 name="zip"
                 value={formData.zip}
                 onChange={handleInputChange}
+                placeholder="Enter PIN code"
                 className="checkout-input"
                 required
               />
@@ -140,6 +151,7 @@ export default function CheckoutFlow({
                 name="address"
                 value={formData.address}
                 onChange={handleInputChange}
+                placeholder="Enter street address"
                 className="checkout-input"
                 required
               />
@@ -153,6 +165,7 @@ export default function CheckoutFlow({
                 name="city"
                 value={formData.city}
                 onChange={handleInputChange}
+                placeholder="Enter city"
                 className="checkout-input"
                 required
               />
@@ -166,6 +179,7 @@ export default function CheckoutFlow({
                 name="state"
                 value={formData.state}
                 onChange={handleInputChange}
+                placeholder="Enter state"
                 className="checkout-input"
                 required
               />
@@ -203,7 +217,7 @@ export default function CheckoutFlow({
                   <span className="delivery-option-name">Express Delivery</span>
                   <span className="delivery-option-time">Same Day / Next Day</span>
                 </div>
-                <span className="delivery-option-price">$4.99</span>
+                <span className="delivery-option-price">₹50</span>
               </label>
             </div>
           </div>
@@ -259,6 +273,7 @@ export default function CheckoutFlow({
                         type="text"
                         value={cardData.cardNumber}
                         onChange={(e) => setCardData({ ...cardData, cardNumber: e.target.value })}
+                        placeholder="Enter card number"
                         className="checkout-input"
                       />
                     </div>
@@ -269,6 +284,7 @@ export default function CheckoutFlow({
                           type="text"
                           value={cardData.expiry}
                           onChange={(e) => setCardData({ ...cardData, expiry: e.target.value })}
+                          placeholder="MM/YY"
                           className="checkout-input"
                         />
                       </div>
@@ -278,7 +294,9 @@ export default function CheckoutFlow({
                           type="password"
                           value={cardData.cvv}
                           onChange={(e) => setCardData({ ...cardData, cvv: e.target.value })}
+                          placeholder="CVV"
                           className="checkout-input"
+                          maxLength={4}
                         />
                       </div>
                     </div>
@@ -308,7 +326,7 @@ export default function CheckoutFlow({
                         value={upiId}
                         onChange={(e) => setUpiId(e.target.value)}
                         className="checkout-input"
-                        placeholder="username@upi"
+                        placeholder="Enter UPI ID e.g. username@upi"
                       />
                     </div>
                   </div>
@@ -344,7 +362,7 @@ export default function CheckoutFlow({
                 onClick={handlePlaceOrder}
                 className="checkout-primary-btn green-btn"
               >
-                Place Order (${grandTotal.toFixed(2)}) &rarr;
+                Place Order (₹{grandTotal.toFixed(2)}) &rarr;
               </button>
             </div>
           </div>
@@ -360,7 +378,7 @@ export default function CheckoutFlow({
                     {item.name} <span className="summary-item-qty">x{item.quantity}</span>
                   </span>
                   <span className="summary-item-price">
-                    ${((item.price || 0) * (item.quantity || 1)).toFixed(2)}
+                    ₹{((item.price || 0) * (item.quantity || 1)).toFixed(2)}
                   </span>
                 </div>
               ))}
@@ -369,15 +387,15 @@ export default function CheckoutFlow({
             <div className="summary-totals-breakdown">
               <div className="summary-line">
                 <span>Subtotal</span>
-                <span>${subtotal.toFixed(2)}</span>
+                <span>₹{subtotal.toFixed(2)}</span>
               </div>
               <div className="summary-line">
                 <span>Delivery ({formData.deliveryMethod === 'express' ? 'Express' : 'Standard'})</span>
-                <span>{deliveryFee === 0 ? 'Free' : `$${deliveryFee.toFixed(2)}`}</span>
+                <span>{deliveryFee === 0 ? 'Free' : `₹${deliveryFee.toFixed(2)}`}</span>
               </div>
               <div className="summary-line grand-total-line">
                 <span>Total Amount</span>
-                <span>${grandTotal.toFixed(2)}</span>
+                <span>₹{grandTotal.toFixed(2)}</span>
               </div>
             </div>
           </div>
@@ -396,25 +414,25 @@ export default function CheckoutFlow({
           <div className="order-details-box">
             <div className="order-detail-item">
               <span className="detail-label">Order ID:</span>
-              <span className="detail-value highlight">{placedOrder?.orderId || 'VC-20260823-001'}</span>
+              <span className="detail-value highlight">{placedOrder?.orderId || 'VC-20260824-001'}</span>
             </div>
             <div className="order-detail-item">
               <span className="detail-label">Estimated Delivery:</span>
-              <span className="detail-value">25 August 2026</span>
+              <span className="detail-value">Tomorrow, 5:00 PM</span>
             </div>
             <div className="order-detail-item">
               <span className="detail-label">Subtotal:</span>
-              <span className="detail-value">${(placedOrder?.subtotal || subtotal).toFixed(2)}</span>
+              <span className="detail-value">₹{(placedOrder?.subtotal || subtotal).toFixed(2)}</span>
             </div>
             <div className="order-detail-item">
               <span className="detail-label">Delivery Charge:</span>
               <span className="detail-value">
-                {(placedOrder?.deliveryFee ?? deliveryFee) === 0 ? 'Free' : `$${(placedOrder?.deliveryFee ?? deliveryFee).toFixed(2)}`}
+                {(placedOrder?.deliveryFee ?? deliveryFee) === 0 ? 'Free' : `₹${(placedOrder?.deliveryFee ?? deliveryFee).toFixed(2)}`}
               </span>
             </div>
             <div className="order-detail-item">
               <span className="detail-label">Total Amount Paid:</span>
-              <span className="detail-value green">${(placedOrder?.grandTotal || grandTotal).toFixed(2)}</span>
+              <span className="detail-value green">₹{(placedOrder?.grandTotal || grandTotal).toFixed(2)}</span>
             </div>
             <div className="order-detail-item">
               <span className="detail-label">Deliver To:</span>

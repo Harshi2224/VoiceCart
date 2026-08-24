@@ -6,6 +6,10 @@ export default function Header({
   totalItemsCount,
   totalEstimatedPrice,
   isSpeechSupported,
+  currentUser,
+  onOpenAuthModal,
+  onLogout,
+  onOpenHistory,
 }) {
   return (
     <header className="app-header">
@@ -44,11 +48,44 @@ export default function Header({
             </div>
           </div>
 
+          {/* User Auth & History Controls */}
+          {currentUser ? (
+            <div className="user-nav-badge">
+              <span className="user-welcome-text" title={currentUser.email}>
+                👤 <strong>{currentUser.name}</strong>
+              </span>
+              <button
+                type="button"
+                onClick={onOpenHistory}
+                className="user-nav-btn history-nav-btn"
+                title="View your activity history"
+              >
+                📜 History
+              </button>
+              <button
+                type="button"
+                onClick={onLogout}
+                className="user-nav-btn logout-nav-btn"
+                title="Sign out of your account"
+              >
+                Logout
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={onOpenAuthModal}
+              className="auth-trigger-btn"
+            >
+              🔑 Login / Sign Up
+            </button>
+          )}
+
           {/* Cart summary badge */}
           <div className="cart-summary-badge" title="Total items in list">
             <span className="cart-badge-icon" aria-hidden="true">🛒</span>
             <span className="cart-badge-count">{totalItemsCount}</span>
-            <span className="cart-badge-total">${totalEstimatedPrice.toFixed(2)}</span>
+            <span className="cart-badge-total">₹{totalEstimatedPrice.toFixed(2)}</span>
           </div>
         </div>
       </div>

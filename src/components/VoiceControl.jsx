@@ -73,7 +73,7 @@ export default function VoiceControl({
           </div>
         ) : (
           <p className="voice-hint">
-            Try: <span className="hint-example">"Add 2 bottles of water"</span> &bull; <span className="hint-example">"Find toothpaste under $5"</span> &bull; <span className="hint-example">"Delete milk"</span>
+            Try: <span className="hint-example">"Add 2 bottles of water"</span> &bull; <span className="hint-example">"Find toothpaste under ₹100"</span> &bull; <span className="hint-example">"Delete milk"</span>
           </p>
         )}
       </div>
